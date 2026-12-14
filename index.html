@@ -1,0 +1,2238 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f7f5">
+  <title>RAASTA | Mobility Operations</title>
+  <meta name="description" content="Mobility workspace for route planning, local fleet views and OpenStreetMap routing.">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <style>
+    :root {
+      --ink: #1d3028;
+      --muted: #74837c;
+      --line: #e4ebe7;
+      --paper: #fff;
+      --wash: #f4f7f5;
+      --green: #157b59;
+      --green-dark: #0e6548;
+      --green-soft: #e9f5ee;
+      --amber: #a76c19;
+      --amber-soft: #fff6e8;
+      --red: #b94a43;
+      --blue: #446e8d;
+      --sidebar: #14251e;
+    }
+
+    * { box-sizing: border-box; }
+    body { min-width: 320px; margin: 0; background: var(--wash); color: var(--ink); font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; font-size: 13px; }
+    button, input, select { font: inherit; }
+    a { color: inherit; text-decoration: none; }
+    .app[hidden] { display: none !important; }
+    .auth-shell[hidden] { display: none !important; }
+    .auth-shell { display: grid; min-height: 100vh; grid-template-columns: minmax(270px,.9fr) minmax(420px,1.1fr); background: #fff; }
+    .auth-promo { position: relative; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; min-height: 100vh; padding: 38px clamp(25px,5vw,76px); background: radial-gradient(circle at 85% 20%,rgba(113,200,147,.2),transparent 30%),#14251e; color: #eef7f0; }
+    .auth-promo::after { position: absolute; right: -120px; bottom: -180px; width: 470px; height: 470px; border: 1px solid rgba(168,222,184,.17); border-radius: 50%; box-shadow: 0 0 0 38px rgba(168,222,184,.035),0 0 0 82px rgba(168,222,184,.025); content: ""; pointer-events: none; }
+    .auth-brand { display: inline-flex; align-items: center; gap: 10px; }
+    .auth-brand .brand-mark { background: #75c898; }
+    .auth-brand .brand-caption { color: #a7bdb0; }
+    .auth-promo-copy { position: relative; z-index: 1; max-width: 530px; margin: auto 0; padding: 58px 0; }
+    .auth-promo-kicker { color: #90d4a9; font-size: 9px; font-weight: 850; letter-spacing: .16em; text-transform: uppercase; }
+    .auth-promo h1 { margin: 14px 0 12px; color: #f0f8f2; font-size: clamp(32px,4.4vw,54px); line-height: 1.04; }
+    .auth-promo-copy p { max-width: 410px; color: #bbcbc1; font-size: 12px; line-height: 1.8; }
+    .auth-feature-list { display: grid; gap: 11px; margin-top: 25px; padding: 0; list-style: none; }
+    .auth-feature-list li { display: flex; align-items: center; gap: 9px; color: #d3e2d8; font-size: 10px; }
+    .auth-feature-list li::before { display: grid; width: 18px; height: 18px; place-items: center; border-radius: 50%; background: rgba(122,202,150,.16); color: #9ce0b1; content: "✓"; font-size: 10px; font-weight: 900; }
+    .auth-promo-foot { position: relative; z-index: 1; color: #91a99a; font-size: 8px; line-height: 1.6; }
+    .auth-main { display: grid; min-height: 100vh; place-items: center; padding: 35px 22px; background: #f7f9f8; }
+    .auth-card { width: min(100%,500px); padding: clamp(22px,4vw,38px); border: 1px solid #e6ece8; border-radius: 14px; background: white; box-shadow: 0 16px 46px rgba(27,56,40,.06); }
+    .auth-view { display: none; }
+    .auth-view.active { display: block; }
+    .auth-title { margin: 0 0 6px; color: #20372c; font-size: 23px; font-weight: 780; letter-spacing: -.05em; }
+    .auth-description { margin: 0 0 20px; color: #78867f; font-size: 10px; line-height: 1.65; }
+    .auth-form .form-label { margin-bottom: 5px; color: #596a60; font-size: 9px; font-weight: 750; }
+    .auth-form .form-control, .auth-form .form-select { min-height: 38px; border-color: #dfe8e2; border-radius: 7px; font-size: 10px; }
+    .auth-form .form-control:focus, .auth-form .form-select:focus { border-color: #78b896; box-shadow: 0 0 0 .18rem rgba(23,123,89,.12); }
+    .auth-primary { width: 100%; min-height: 39px; margin-top: 7px; border: 0; border-radius: 7px; background: var(--green); color: white; font-size: 10px; font-weight: 780; }
+    .auth-primary:hover { background: var(--green-dark); color: white; }
+    .auth-secondary { width: 100%; min-height: 37px; border: 1px solid #dfe8e2; border-radius: 7px; background: white; color: #42604e; font-size: 10px; font-weight: 740; }
+    .auth-secondary:hover { border-color: #aacbb8; background: #f8fbf8; }
+    .auth-links { display: flex; justify-content: space-between; gap: 10px; margin-top: 15px; color: #28714e; font-size: 9px; font-weight: 700; }
+    .auth-links a:hover { text-decoration: underline; }
+    .auth-divider { display: flex; align-items: center; gap: 10px; margin: 17px 0; color: #9aa59f; font-size: 8px; }
+    .auth-divider::before, .auth-divider::after { height: 1px; flex: 1; background: #e9eeeb; content: ""; }
+    .auth-disclaimer { margin-top: 14px; padding: 10px; border: 1px solid #f0e2c9; border-radius: 7px; background: #fffaf0; color: #82652e; font-size: 8px; line-height: 1.55; }
+    .auth-feedback { min-height: 16px; margin-top: 9px; color: #63786b; font-size: 9px; line-height: 1.5; }
+    .auth-feedback.error { color: #ad453e; }
+    .auth-feedback.success { color: #23734c; }
+    .auth-check { color: #74837b; font-size: 8px; line-height: 1.5; }
+    .auth-check .form-check-input { margin-top: .12em; }
+    .auth-footer { margin-top: 16px; color: #98a39d; font-size: 8px; line-height: 1.5; text-align: center; }
+    .route-search { margin-bottom: 12px; padding: 13px; }
+    .route-search .form-label { margin-bottom: 4px; color: #64746b; font-size: 9px; font-weight: 750; }
+    .route-search .form-control { min-height: 36px; border-color: #dfe8e2; font-size: 10px; }
+    .route-search-consent { display: flex; align-items: flex-start; gap: 7px; color: #738178; font-size: 8px; line-height: 1.5; }
+    .route-search-status { min-height: 16px; margin-top: 8px; color: #66776e; font-size: 9px; line-height: 1.5; }
+    .route-search-status.error { color: #ad453e; }
+    .profile-summary { padding: 10px 12px; border: 1px solid #e4ece7; border-radius: 8px; background: #fafcfb; color: #68786e; font-size: 9px; line-height: 1.55; }
+    .app { display: flex; min-height: 100vh; }
+    .sidebar { position: fixed; z-index: 20; inset: 0 auto 0 0; display: flex; width: 224px; flex-direction: column; padding: 21px 13px 15px; background: var(--sidebar); color: #eaf2ed; }
+    .brand { display: flex; align-items: center; gap: 10px; padding: 0 10px 24px; }
+    .brand-mark { display: grid; width: 36px; height: 36px; place-items: center; border-radius: 10px; background: #75c898; color: #143522; font-size: 17px; font-weight: 900; }
+    .brand-name { font-size: 14px; font-weight: 850; letter-spacing: .13em; }
+    .brand-caption { margin-top: 2px; color: #99afa2; font-size: 8px; letter-spacing: .11em; }
+    .side-label { padding: 11px 11px 6px; color: #80988a; font-size: 8px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    .side-nav { display: grid; gap: 4px; }
+    .side-link { display: flex; align-items: center; gap: 11px; min-height: 39px; padding: 9px 11px; border: 1px solid transparent; border-radius: 8px; color: #bdccc3; font-size: 11px; font-weight: 620; transition: background .15s, color .15s; }
+    .side-link:hover { background: rgba(255,255,255,.07); color: white; }
+    .side-link.active { border-color: rgba(133,211,164,.16); background: rgba(80,175,119,.18); color: #c3f1d2; }
+    .side-icon { display: inline-grid; width: 17px; place-items: center; color: #a7c7b2; font-size: 14px; }
+    .sidebar-bottom { margin-top: auto; padding: 12px 10px 0; border-top: 1px solid rgba(255,255,255,.1); color: #a3b5aa; font-size: 9px; line-height: 1.6; }
+    .status-dot { display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: #f0b657; vertical-align: 1px; }
+
+    .main-area { width: calc(100% - 224px); min-width: 0; margin-left: 224px; }
+    .topbar { position: sticky; z-index: 15; top: 0; display: flex; height: 62px; align-items: center; justify-content: space-between; gap: 16px; padding: 0 26px; border-bottom: 1px solid var(--line); background: rgba(255,255,255,.96); backdrop-filter: blur(12px); }
+    .breadcrumb { margin: 0; color: #8a9891; font-size: 10px; }
+    .breadcrumb strong { color: #394d42; font-weight: 730; }
+    .top-actions { display: flex; align-items: center; gap: 10px; }
+    .sim-status { display: inline-flex; align-items: center; gap: 7px; border: 1px solid #f1dfbf; border-radius: 999px; background: var(--amber-soft); color: #8e601a; font-size: 9px; font-weight: 800; letter-spacing: .04em; padding: 7px 10px; white-space: nowrap; }
+    .sim-status i { width: 6px; height: 6px; border-radius: 50%; background: #d99b37; }
+    .icon-button { display: grid; width: 32px; height: 32px; place-items: center; border: 1px solid var(--line); border-radius: 8px; background: white; color: #5e7065; cursor: pointer; }
+    .icon-button:hover { border-color: #b9d1c3; color: var(--green); }
+    .content { max-width: 1600px; margin: 0 auto; padding: 25px 26px 48px; }
+    .page-view { display: none; animation: appear .16s ease-out; }
+    .page-view.active { display: block; }
+    @keyframes appear { from { opacity: .7; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+    .page-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
+    .eyebrow { color: var(--green); font-size: 9px; font-weight: 850; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { margin: 4px 0 4px; color: #20372c; font-size: clamp(22px, 2.2vw, 29px); font-weight: 770; letter-spacing: -.055em; }
+    .page-description { max-width: 720px; margin: 0; color: #718078; font-size: 11px; line-height: 1.6; }
+    .page-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .btn-main, .btn-quiet, .btn-danger-soft { border-radius: 7px; font-size: 10px; font-weight: 750; padding: 8px 11px; }
+    .btn-main { border: 1px solid var(--green); background: var(--green); color: white; }
+    .btn-main:hover { border-color: var(--green-dark); background: var(--green-dark); color: white; }
+    .btn-quiet { border: 1px solid #dce5df; background: #fff; color: #42584b; }
+    .btn-quiet:hover { border-color: #a9c8b6; color: var(--green-dark); }
+    .btn-danger-soft { border: 1px solid #f0d7d4; background: #fff8f7; color: #a4443d; }
+    .btn-danger-soft:hover { background: #fff0ef; color: #923a34; }
+    .card { border: 1px solid var(--line); border-radius: 10px; background: var(--paper); box-shadow: 0 2px 6px rgba(27,56,40,.025); }
+    .card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 15px; border-bottom: 1px solid #edf2ef; }
+    .card-title { margin: 0; color: #2a4034; font-size: 11px; font-weight: 780; }
+    .card-sub { margin-top: 3px; color: #89968f; font-size: 9px; }
+    .card-body { padding: 14px 15px; }
+    .tag { display: inline-flex; align-items: center; gap: 5px; border: 1px solid #e1e9e4; border-radius: 99px; background: #f8faf8; color: #6d7c73; font-size: 8px; font-weight: 780; padding: 5px 8px; white-space: nowrap; }
+    .tag-green { border-color: #d8ecdf; background: #eef9f2; color: #27754f; }
+    .tag-amber { border-color: #efdfc2; background: #fff8eb; color: #966518; }
+    .tag-red { border-color: #f2d6d3; background: #fff2f1; color: #a84c44; }
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; margin-bottom: 14px; }
+    .stat-card { display: flex; align-items: center; gap: 11px; min-height: 72px; padding: 12px; }
+    .stat-icon { display: grid; width: 32px; height: 32px; flex: 0 0 auto; place-items: center; border-radius: 8px; background: #edf6f0; color: var(--green); font-size: 12px; font-weight: 850; }
+    .stat-label { color: #829087; font-size: 8px; font-weight: 770; letter-spacing: .07em; text-transform: uppercase; }
+    .stat-value { margin-top: 3px; color: #2a4034; font-size: 16px; font-weight: 780; letter-spacing: -.04em; }
+    .stat-note { margin-top: 1px; color: #8d9992; font-size: 8px; }
+    .dashboard-grid { display: grid; grid-template-columns: minmax(0,1.8fr) minmax(280px,.87fr); gap: 13px; align-items: start; }
+    .stack { display: grid; gap: 13px; }
+    .map { width: 100%; height: 398px; background: #eaf0ec; }
+    .map-small { height: 340px; }
+    .map-wrap { position: relative; overflow: hidden; border-radius: 0 0 9px 9px; }
+    .map-note { position: absolute; z-index: 500; top: 11px; left: 11px; border: 1px solid rgba(220,230,224,.9); border-radius: 5px; background: rgba(255,255,255,.94); color: #53665b; font-size: 8px; font-weight: 780; padding: 6px 8px; pointer-events: none; }
+    .map-bottom-note { padding: 8px 12px; border-top: 1px solid #edf2ef; color: #87958d; font-size: 8px; line-height: 1.5; }
+    .map-controls { display: flex; flex-wrap: wrap; gap: 7px; }
+    .map-legend { display: flex; flex-wrap: wrap; gap: 12px; padding: 9px 13px; border-top: 1px solid #edf2ef; color: #75837b; font-size: 8px; }
+    .legend-item { display: inline-flex; align-items: center; gap: 5px; }
+    .legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .legend-line { width: 16px; border-top: 3px solid #16805a; }
+    .route-summary { display: grid; gap: 11px; }
+    .route-summary-point { display: grid; grid-template-columns: 16px 1fr; gap: 8px; align-items: start; }
+    .point-mark { display: grid; width: 15px; height: 15px; place-items: center; border-radius: 50%; background: var(--green-soft); color: var(--green); font-size: 8px; font-weight: 900; }
+    .route-summary-point:last-child .point-mark { background: #edf2f7; color: var(--blue); }
+    .route-summary-point small { display: block; color: #8b9991; font-size: 8px; }
+    .route-summary-point strong { display: block; margin-top: 2px; color: #42584b; font-size: 9px; }
+    .summary-link { display: flex; align-items: center; justify-content: space-between; gap: 9px; padding: 10px; border: 1px solid #e6ede8; border-radius: 8px; background: #f9fbf9; color: #4a6053; font-size: 9px; }
+    .summary-link:hover { border-color: #bbd5c5; color: var(--green-dark); }
+    .feed-list { display: grid; }
+    .feed-row { display: grid; grid-template-columns: 26px minmax(0,1fr) auto; align-items: center; gap: 8px; padding: 10px 13px; border-bottom: 1px solid #f0f3f1; }
+    .feed-row:last-child { border-bottom: 0; }
+    .feed-icon { display: grid; width: 25px; height: 25px; place-items: center; border-radius: 7px; background: #fff4e8; color: #aa6935; font-size: 10px; font-weight: 850; }
+    .feed-title { color: #3b5144; font-size: 9px; font-weight: 740; }
+    .feed-detail { margin-top: 2px; color: #89968f; font-size: 8px; }
+    .location-text { color: #77877e; font-size: 8px; white-space: nowrap; }
+    .route-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin-top: 12px; }
+    .route-card { height: 100%; border: 1px solid var(--line); border-radius: 9px; background: white; }
+    .route-card.selected { border-color: #7ab895; box-shadow: 0 0 0 2px rgba(53,150,99,.09); }
+    .route-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 9px; padding: 13px; border-bottom: 1px solid #edf2ef; }
+    .route-name { color: #31483b; font-size: 11px; font-weight: 800; }
+    .route-type { margin-top: 3px; color: #86948d; font-size: 8px; }
+    .route-numbers { display: flex; gap: 15px; padding: 11px 13px 5px; }
+    .route-numbers strong { display: block; color: #345344; font-size: 15px; font-weight: 800; }
+    .route-numbers span { display: block; margin-top: 2px; color: #86948d; font-size: 8px; }
+    .pros-cons { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; padding: 8px 13px 12px; }
+    .pros-cons h3 { margin: 0 0 5px; color: #66776e; font-size: 8px; font-weight: 850; letter-spacing: .06em; text-transform: uppercase; }
+    .pros-cons ul { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
+    .pros-cons li { color: #728078; font-size: 8px; line-height: 1.45; }
+    .pro::before { margin-right: 5px; color: var(--green); content: "+"; font-weight: 900; }
+    .con::before { margin-right: 5px; color: #bd7d36; content: "–"; font-weight: 900; }
+    .route-card-foot { padding: 0 13px 13px; }
+    .loading-line { padding: 16px; color: #7d8b83; font-size: 10px; }
+    .notice { margin-top: 11px; padding: 10px 12px; border: 1px solid #efdfc2; border-radius: 7px; background: #fff9ed; color: #775a28; font-size: 9px; line-height: 1.55; }
+    .table-wrap { overflow-x: auto; }
+    .fleet-table { min-width: 730px; margin: 0; }
+    .fleet-table th { padding: 10px 13px; border-bottom: 1px solid var(--line); background: #fafcfb; color: #89968f; font-size: 8px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+    .fleet-table td { padding: 11px 13px; border-bottom: 1px solid #eff3f0; color: #64746b; font-size: 9px; vertical-align: middle; white-space: nowrap; }
+    .vehicle-id { color: #33493d; font-size: 10px; font-weight: 800; }
+    .vehicle-sub { margin-top: 2px; color: #8a9790; font-size: 8px; }
+    .service-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 12px; }
+    .service-card { display: flex; min-height: 170px; flex-direction: column; padding: 15px; }
+    .service-icon { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 9px; background: #edf6f0; color: var(--green); font-size: 14px; font-weight: 850; }
+    .service-card h2 { margin: 12px 0 5px; color: #31483b; font-size: 12px; font-weight: 780; }
+    .service-card p { margin: 0 0 12px; color: #7e8d84; font-size: 9px; line-height: 1.55; }
+    .service-card .btn { align-self: flex-start; margin-top: auto; }
+    .service-band { margin-top: 13px; padding: 12px 14px; border: 1px solid #e2ebe5; border-radius: 8px; background: #fbfdfb; color: #78877e; font-size: 9px; line-height: 1.55; }
+    .air-grid { display: grid; grid-template-columns: minmax(0,1.2fr) minmax(290px,.8fr); gap: 13px; align-items: start; }
+    .air-map { height: 420px; }
+    .telemetry { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+    .telemetry-cell { padding: 10px; border: 1px solid #eaf0ec; border-radius: 7px; background: #fbfcfb; }
+    .telemetry-label { color: #87958d; font-size: 8px; font-weight: 750; text-transform: uppercase; }
+    .telemetry-value { margin-top: 4px; color: #31483b; font-size: 15px; font-weight: 800; }
+    .control-pad { display: grid; grid-template-columns: repeat(3,38px); grid-template-rows: repeat(3,34px); justify-content: center; gap: 5px; margin: 12px auto; }
+    .control-pad button { border: 1px solid #dfe8e2; border-radius: 7px; background: white; color: #526a5c; font-weight: 850; }
+    .control-pad button:hover { border-color: #9dc9ae; color: var(--green); }
+    .control-pad .north { grid-area: 1 / 2; }
+    .control-pad .west { grid-area: 2 / 1; }
+    .control-pad .center { grid-area: 2 / 2; background: #eef6f0; }
+    .control-pad .east { grid-area: 2 / 3; }
+    .control-pad .south { grid-area: 3 / 2; }
+    .form-label { color: #68786e; font-size: 9px; font-weight: 750; }
+    .form-range { accent-color: var(--green); }
+    .form-select { border-color: #dfe8e2; font-size: 10px; }
+    .status-line { min-height: 32px; margin-top: 9px; color: #718078; font-size: 9px; line-height: 1.5; }
+    .status-line.warning { color: var(--amber); }
+    .tool-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 13px; align-items: start; margin-top: 13px; }
+    .tool-card { padding: 14px; }
+    .tool-card h2 { margin: 0 0 5px; color: #2a4034; font-size: 11px; font-weight: 780; }
+    .tool-copy { margin: 0 0 12px; color: #7e8d84; font-size: 9px; line-height: 1.55; }
+    .tool-result { min-height: 20px; margin-top: 9px; color: #596e61; font-size: 9px; line-height: 1.55; }
+    .tool-result.error { color: #ad453e; }
+    .tool-list { display: grid; gap: 7px; }
+    .tool-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px; border: 1px solid #e8efea; border-radius: 7px; background: #fbfcfb; }
+    .tool-row strong { display: block; color: #42584b; font-size: 9px; }
+    .tool-row small { display: block; margin-top: 3px; color: #87958d; font-size: 8px; }
+    .tool-map { height: 330px; }
+    .tool-span { grid-column: 1 / -1; }
+    .tool-output { margin-top: 10px; padding: 10px; border: 1px solid #e8efea; border-radius: 7px; background: #fbfcfb; color: #596e61; font-size: 9px; line-height: 1.6; }
+    .tool-output:empty { display: none; }
+    .tool-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .tool-inline .form-check { margin: 0; }
+    .safety-score { color: var(--green); font-size: 22px; font-weight: 850; }
+    .mobile-nav { display: none; }
+    .leaflet-container { z-index: 1; font-family: inherit; }
+    .leaflet-control-attribution { font-size: 8px !important; }
+    .map-pin { display: grid; width: 25px; height: 25px; place-items: center; border: 2px solid white; border-radius: 50% 50% 50% 4px; box-shadow: 0 2px 5px rgba(21,48,35,.28); color: white; font-size: 9px; font-weight: 900; transform: rotate(-45deg); }
+    .map-pin span { transform: rotate(45deg); }
+    .pin-green { background: #16815c; }
+    .pin-blue { background: #4a7698; }
+    .pin-amber { background: #ca8241; }
+    .vehicle-pin { display: grid; width: 27px; height: 27px; place-items: center; border: 2px solid white; border-radius: 50%; background: #244b39; box-shadow: 0 2px 7px rgba(20,40,30,.3); color: white; font-size: 9px; font-weight: 850; }
+    .page-footer { margin-top: 16px; color: #89968f; font-size: 8px; line-height: 1.55; text-align: center; }
+
+    @media (max-width: 1050px) {
+      .sidebar { width: 195px; }
+      .main-area { width: calc(100% - 195px); margin-left: 195px; }
+      .content { padding-right: 18px; padding-left: 18px; }
+      .dashboard-grid { grid-template-columns: minmax(0,1.45fr) minmax(250px,.85fr); }
+    }
+    @media (max-width: 820px) {
+      .auth-shell { grid-template-columns: minmax(0,1fr); }
+      .auth-promo { min-height: auto; padding: 18px 22px; }
+      .auth-promo-copy { padding: 24px 0 16px; }
+      .auth-promo h1 { max-width: 520px; font-size: 30px; }
+      .auth-feature-list { display: none; }
+      .auth-promo-foot { display: none; }
+      .auth-main { min-height: calc(100vh - 220px); padding: 20px 14px; }
+      .sidebar { position: sticky; inset: 0 0 auto; width: 100%; height: auto; padding: 9px 12px 8px; }
+      .app { display: block; }
+      .brand { padding: 0 4px 8px; }
+      .brand-mark { width: 30px; height: 30px; }
+      .brand-name { font-size: 12px; }
+      .brand-caption { font-size: 7px; }
+      .side-label, .sidebar-bottom { display: none; }
+      .side-nav { display: flex; overflow-x: auto; gap: 5px; padding-bottom: 2px; scrollbar-width: thin; }
+      .side-link { min-height: 33px; flex: 0 0 auto; gap: 6px; padding: 7px 9px; font-size: 9px; }
+      .side-icon { font-size: 11px; }
+      .main-area { width: 100%; margin-left: 0; }
+      .topbar { top: 84px; height: 48px; padding: 0 15px; }
+      .content { padding: 16px 14px 38px; }
+      .dashboard-grid, .air-grid { grid-template-columns: 1fr; }
+      .tool-grid { grid-template-columns: 1fr; }
+      .tool-span { grid-column: auto; }
+      .map, .map-small, .air-map { height: 350px; }
+      .service-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    }
+    @media (max-width: 560px) {
+      .auth-promo { padding: 14px 16px; }
+      .auth-promo-copy { padding: 14px 0 8px; }
+      .auth-promo h1 { margin: 8px 0 4px; font-size: 24px; }
+      .auth-promo-copy p { margin: 0; font-size: 9px; }
+      .auth-main { min-height: calc(100vh - 158px); padding: 14px 10px 24px; }
+      .auth-card { padding: 20px 17px; }
+      .auth-title { font-size: 20px; }
+      .auth-promo .brand-mark { width: 29px; height: 29px; }
+      .topbar { top: 82px; height: 46px; }
+      .content { padding-right: 10px; padding-left: 10px; }
+      .page-heading { display: block; }
+      .page-actions { margin-top: 10px; }
+      .stats { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px; }
+      .stat-card { min-height: 64px; padding: 9px; gap: 7px; }
+      .stat-value { font-size: 14px; }
+      .map, .map-small, .air-map { height: 300px; }
+      .route-grid { grid-template-columns: 1fr; }
+      .pros-cons { grid-template-columns: 1fr 1fr; }
+      .service-grid { gap: 8px; }
+      .service-card { min-height: 160px; padding: 12px; }
+      .sim-status { font-size: 8px; padding: 6px 8px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <section class="auth-shell" id="authShell">
+    <aside class="auth-promo">
+      <a class="auth-brand" href="#login" data-auth-page="login" aria-label="RAASTA sign-in">
+        <span class="brand-mark">R</span>
+        <span><span class="brand-name d-block">RAASTA</span><span class="brand-caption d-block">MOBILITY OPERATIONS</span></span>
+      </a>
+      <div class="auth-promo-copy">
+        <div class="auth-promo-kicker">Mobility services · one operations workspace</div>
+        <h1>Plan journeys.<br>Coordinate services.</h1>
+        <p>Access route planning, fleet views and service workflows for autonomous mobility concepts.</p>
+        <ul class="auth-feature-list">
+          <li>Cab, shuttle and local delivery operations</li>
+          <li>Map-based journey planning and route comparison</li>
+          <li>Air-operations planning for inspection workflows</li>
+        </ul>
+      </div>
+      <div class="auth-promo-foot">Map and route services require internet access.</div>
+    </aside>
+    <main class="auth-main">
+      <div class="auth-card">
+        <section class="auth-view active" id="auth-login" aria-labelledby="loginTitle">
+          <h2 class="auth-title" id="loginTitle">Open your workspace</h2>
+          <p class="auth-description">Account authentication is not configured. This page only opens a local workspace.</p>
+          <form class="auth-form" id="loginForm" novalidate>
+            <div class="mb-3"><label class="form-label" for="loginEmail">Work email</label><input class="form-control" id="loginEmail" type="email" autocomplete="username" placeholder="you@organization.com" required><div class="invalid-feedback">Enter a valid email address.</div></div>
+            <div class="mb-2"><label class="form-label" for="loginPassword">Password</label><input class="form-control" id="loginPassword" type="password" autocomplete="current-password" minlength="8" placeholder="Enter your password" required><div class="invalid-feedback">Enter at least 8 characters.</div></div>
+            <div class="d-flex justify-content-end"><a href="#forgot" data-auth-page="forgot" style="color:#28714e;font-size:9px;font-weight:700">Forgot password?</a></div>
+            <button class="auth-primary mt-3" type="submit">Continue to workspace</button>
+            <div class="auth-feedback" id="loginFeedback" role="status" aria-live="polite"></div>
+          </form>
+          <div class="auth-divider">OR</div>
+          <button class="auth-secondary" id="guestButton" type="button">Continue without a profile</button>
+          <div class="auth-links"><span>New to RAASTA?</span><a href="#register" data-auth-page="register">Create an organization profile</a></div>
+          <div class="auth-disclaimer">No account or password is checked, stored or sent. Do not enter real credentials.</div>
+        </section>
+
+        <section class="auth-view" id="auth-register" aria-labelledby="registerTitle">
+          <h2 class="auth-title" id="registerTitle">Create your workspace profile</h2>
+          <p class="auth-description">Add optional workspace details. They remain in this page session and are cleared when you close or refresh it.</p>
+          <form class="auth-form" id="registerForm" novalidate>
+            <div class="row g-2">
+              <div class="col-sm-6"><label class="form-label" for="registerName">Full name</label><input class="form-control" id="registerName" type="text" autocomplete="name" maxlength="80" required><div class="invalid-feedback">Enter your name.</div></div>
+              <div class="col-sm-6"><label class="form-label" for="registerEmail">Work email</label><input class="form-control" id="registerEmail" type="email" autocomplete="email" maxlength="120" required><div class="invalid-feedback">Enter a valid email.</div></div>
+              <div class="col-sm-6"><label class="form-label" for="registerPassword">Create a password</label><input class="form-control" id="registerPassword" type="password" autocomplete="new-password" minlength="8" required><div class="invalid-feedback">Use at least 8 characters.</div></div>
+              <div class="col-sm-6"><label class="form-label" for="confirmPassword">Confirm password</label><input class="form-control" id="confirmPassword" type="password" autocomplete="new-password" minlength="8" required><div class="invalid-feedback">Re-enter the same password.</div></div>
+              <div class="col-sm-6"><label class="form-label" for="userRole">Your role / user type</label><select class="form-select" id="userRole" required><option value="">Select a role</option><option>Fleet owner / operator</option><option>Mobility service provider</option><option>Safety supervisor</option><option>Autonomy engineer</option><option>Researcher / student</option><option>Drone operator</option><option>Public agency / municipality</option><option>Other</option></select><div class="invalid-feedback">Choose a user type.</div></div>
+              <div class="col-sm-6"><label class="form-label" for="organizationType">Organization type</label><select class="form-select" id="organizationType" required><option value="">Select organization type</option><option>Private company</option><option>Startup / small business</option><option>Educational / research</option><option>Public sector</option><option>Nonprofit</option><option>Individual / independent</option><option>Other</option></select><div class="invalid-feedback">Choose an organization type.</div></div>
+              <div class="col-sm-6"><label class="form-label" for="organizationName">Organization name</label><input class="form-control" id="organizationName" type="text" maxlength="100" placeholder="Company, institution or team" required><div class="invalid-feedback">Enter an organization or team name.</div></div>
+              <div class="col-sm-6"><label class="form-label" for="serviceInterest">Primary service</label><select class="form-select" id="serviceInterest" required><option value="">Choose a service</option><option>Autonomous cab / shuttle</option><option>Parcel / local delivery</option><option>Food / grocery delivery</option><option>Medical courier</option><option>Drone inspection / delivery</option><option>Research / testing</option><option>Multiple services</option></select><div class="invalid-feedback">Choose a service.</div></div>
+              <div class="col-12"><label class="form-label" for="operatingRegion">Operating region</label><input class="form-control" id="operatingRegion" type="text" maxlength="100" value="Karur, Tamil Nadu, India" required><div class="invalid-feedback">Enter a region.</div></div>
+            </div>
+            <div class="form-check auth-check mt-3"><input class="form-check-input" id="profileConsent" type="checkbox" required><label class="form-check-label" for="profileConsent">I understand this profile is kept in page memory only; no account is created.</label><div class="invalid-feedback">Confirm the profile notice.</div></div>
+            <button class="auth-primary" type="submit">Save workspace profile</button>
+            <div class="auth-feedback" id="registerFeedback" role="status" aria-live="polite"></div>
+          </form>
+          <div class="auth-links"><a href="#login" data-auth-page="login">← Back to sign in</a><span>No backend account is created</span></div>
+          <div class="auth-disclaimer">Do not use a real password or submit sensitive organization, customer or vehicle information.</div>
+        </section>
+
+        <section class="auth-view" id="auth-forgot" aria-labelledby="forgotTitle">
+          <h2 class="auth-title" id="forgotTitle">Reset password</h2>
+          <p class="auth-description">Password recovery is not available for this workspace.</p>
+          <form class="auth-form" id="forgotForm" novalidate>
+            <div class="mb-3"><label class="form-label" for="forgotEmail">Account email</label><input class="form-control" id="forgotEmail" type="email" autocomplete="email" required><div class="invalid-feedback">Enter a valid email address.</div></div>
+            <button class="auth-primary" type="submit">Request reset</button>
+            <div class="auth-feedback" id="forgotFeedback" role="status" aria-live="polite"></div>
+          </form>
+          <div class="auth-disclaimer">No reset email will be sent because account services are not configured.</div>
+          <div class="auth-links"><a href="#login" data-auth-page="login">← Back to sign in</a><a href="#register" data-auth-page="register">Create profile</a></div>
+        </section>
+        <div class="auth-footer">RAASTA · Mobility operations concept · No account data is stored by this page.</div>
+      </div>
+    </main>
+  </section>
+
+  <div class="app" id="appShell" hidden>
+    <aside class="sidebar">
+      <a class="brand" href="#dashboard" data-page="dashboard" aria-label="RAASTA dashboard">
+        <span class="brand-mark">R</span>
+        <span><span class="brand-name d-block">RAASTA</span><span class="brand-caption d-block">MOBILITY OPERATIONS</span></span>
+      </a>
+      <div class="side-label">Workspace</div>
+      <nav class="side-nav" aria-label="Main navigation">
+        <a class="side-link active" href="#dashboard" data-page="dashboard"><span class="side-icon">◫</span>Overview</a>
+        <a class="side-link" href="#routes" data-page="routes"><span class="side-icon">⌖</span>Route options</a>
+        <a class="side-link" href="#fleet" data-page="fleet"><span class="side-icon">▰</span>Fleet</a>
+        <a class="side-link" href="#services" data-page="services"><span class="side-icon">◈</span>Services</a>
+        <a class="side-link" href="#tools" data-page="tools"><span class="side-icon">⌘</span>Route tools</a>
+        <a class="side-link" href="#air" data-page="air"><span class="side-icon">✈</span>Air operations</a>
+      </nav>
+      <div class="sidebar-bottom">
+        <span class="status-dot"></span><strong>LOCAL SIMULATION</strong><br>
+        Fleet and drone telemetry are simulated. No vehicle-control link is present.
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <p class="breadcrumb mb-0">Workspace <span class="mx-1">/</span> <strong id="breadcrumbName">Overview</strong></p>
+        <div class="top-actions">
+          <span class="sim-status"><i></i><span id="connectionSummary">3 vehicles online</span></span>
+          <span class="tag" id="profileBadge">Guest</span>
+          <button class="icon-button" id="refreshHeader" type="button" aria-label="Refresh simulated fleet data" title="Refresh local data">↻</button>
+          <button class="btn btn-quiet" id="logoutButton" type="button">Sign out</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <section class="page-view active" id="page-dashboard" data-title="Overview">
+          <div class="page-heading">
+            <div><div class="eyebrow">Operations center · Karur region</div><h1>Mobility overview</h1><p class="page-description">Review routes and a locally simulated fleet. Vehicle data is generated in this browser and is not connected to real vehicles.</p></div>
+            <div class="page-actions"><span class="tag tag-amber">LOCAL SIMULATION</span><button class="btn btn-quiet" data-auth-page="login" type="button">Login</button><button class="btn btn-quiet" data-navigate="routes" type="button">Compare routes</button></div>
+          </div>
+          <div class="profile-summary mb-3" id="profileSummary">Guest workspace · No profile details saved.</div>
+          <form class="card route-search home-route-search" id="homeRouteForm" novalidate>
+            <div class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-2">
+              <div><h2 class="card-title">Plan a route</h2><div class="card-sub">Enter a start and destination, or try a randomized local suggestion.</div></div>
+              <button class="btn btn-quiet btn-sm" id="randomRouteButton" type="button">↻ Random route suggestion</button>
+            </div>
+            <div class="row g-2 align-items-end">
+              <div class="col-md-5"><label class="form-label" for="homeOriginInput">Starting point</label><input class="form-control" id="homeOriginInput" type="text" maxlength="160" placeholder="Town, address or landmark" value="Velliyanai, Karur" required><div class="invalid-feedback">Enter a starting location.</div></div>
+              <div class="col-md-5"><label class="form-label" for="homeDestinationInput">Destination</label><input class="form-control" id="homeDestinationInput" type="text" maxlength="160" placeholder="Town, address or landmark" value="Karur New Bus Stand" required><div class="invalid-feedback">Enter a destination.</div></div>
+              <div class="col-md-2 d-grid"><button class="btn btn-main" id="homeFindRoutesButton" type="submit">Find routes</button></div>
+              <div class="col-12">
+                <label class="route-search-consent"><input class="form-check-input mt-0" id="homeLocationConsent" type="checkbox"><span>Allow these place names to be sent to Photon for geocoding and the resulting coordinates to OSRM for routing. OpenStreetMap provides map tiles. No profile details are sent.</span></label>
+              </div>
+            </div>
+            <div class="route-search-status" id="homeRouteStatus" role="status" aria-live="polite">Suggested places are examples only. Check consent before finding a route.</div>
+          </form>
+          <div class="stats">
+            <article class="card stat-card"><span class="stat-icon">EV</span><span><span class="stat-label">Vehicles online</span><span class="stat-value d-block" id="onlineCount">3 / 4</span><span class="stat-note">Simulated connections</span></span></article>
+            <article class="card stat-card"><span class="stat-icon">↗</span><span><span class="stat-label">Active missions</span><span class="stat-value d-block" id="activeTrips">02</span><span class="stat-note">Example service runs</span></span></article>
+            <article class="card stat-card"><span class="stat-icon">⌖</span><span><span class="stat-label">Route options</span><span class="stat-value d-block" id="routeCount">Loading</span><span class="stat-note">OSM road-network estimates</span></span></article>
+            <article class="card stat-card"><span class="stat-icon">✈</span><span><span class="stat-label">Air unit</span><span class="stat-value d-block">UAV-02</span><span class="stat-note">Grounded · simulation</span></span></article>
+          </div>
+
+          <div class="dashboard-grid">
+            <section class="card">
+              <div class="card-head">
+                <div><h2 class="card-title" id="dashboardMapTitle">Karur sample route</h2><div class="card-sub" id="dashboardMapSubtitle">Velliyanai → Karur New Bus Stand</div></div>
+                <div class="map-controls"><button class="btn btn-quiet" id="hazardToggle" type="button">Hide sample hazards</button><button class="btn btn-main" data-navigate="routes" type="button">View route options</button></div>
+              </div>
+              <div class="map-wrap"><span class="map-note" id="dashboardMapNote">OPENSTREETMAP · SAMPLE ROUTE OVERLAY</span><div class="map map-small" id="dashboardMap" role="application" aria-label="OpenStreetMap with current route and simulated vehicle markers"></div></div>
+              <div class="map-legend"><span class="legend-item"><i class="legend-dot" style="background:#16815c"></i>Pickup</span><span class="legend-item"><i class="legend-dot" style="background:#4a7698"></i>Drop-off</span><span class="legend-item"><i class="legend-line"></i>Selected road route</span><span class="legend-item"><i class="legend-dot" style="background:#ca8241"></i>Simulated obstacle</span></div>
+              <div class="map-bottom-note">Map data © OpenStreetMap contributors. Route geometry supplied by the OSRM public router; traffic and vehicle telemetry are not available.</div>
+            </section>
+
+            <div class="stack">
+              <section class="card">
+                <div class="card-head"><div><h2 class="card-title">Current mission</h2><div class="card-sub">RAA-042 · package service</div></div><span class="tag tag-green">Previewing</span></div>
+                <div class="card-body">
+                  <div class="route-summary">
+                    <div class="route-summary-point"><span class="point-mark">A</span><span><small>Pickup</small><strong id="dashboardPickup">Velliyanai, Karur</strong></span></div>
+                    <div class="route-summary-point"><span class="point-mark">B</span><span><small>Drop-off</small><strong id="dashboardDropoff">Karur New Bus Stand</strong></span></div>
+                  </div>
+                  <div class="divider my-3"></div>
+                  <a class="summary-link" href="#routes" data-page="routes"><span><strong id="selectedRouteName">Fastest estimate</strong><br><span id="selectedRouteMeta">Waiting for road routes</span></span><span aria-hidden="true">→</span></a>
+                </div>
+              </section>
+              <section class="card">
+                <div class="card-head"><div><h2 class="card-title">Road alerts</h2><div class="card-sub">Illustrative pins · not live reports</div></div><span class="tag tag-amber">Illustrative</span></div>
+                <div class="feed-list" id="dashboardAlerts"></div>
+              </section>
+            </div>
+          </div>
+        </section>
+
+        <section class="page-view" id="page-routes" data-title="Route options">
+          <div class="page-heading">
+            <div><div class="eyebrow" id="routeEyebrow">Trip planning · Velliyanai to Karur</div><h1>Compare route options</h1><p class="page-description">Compare road-network distance and nominal time, then choose which line to display. These are routing estimates—not collision-risk scores or a safety approval.</p></div>
+            <div class="page-actions"><span class="tag" id="routeServiceTag">Service · Package delivery</span><button class="btn btn-quiet" id="refreshRoutes" type="button">↻ Refresh routes</button></div>
+          </div>
+          <form class="card route-search" id="routeSearchForm" novalidate>
+            <div class="row g-2 align-items-end">
+              <div class="col-md-5"><label class="form-label" for="originInput">Starting point</label><input class="form-control" id="originInput" type="text" maxlength="160" placeholder="Town, address or landmark" required><div class="invalid-feedback">Enter a starting location.</div></div>
+              <div class="col-md-5"><label class="form-label" for="destinationInput">Destination</label><input class="form-control" id="destinationInput" type="text" maxlength="160" placeholder="Town, address or landmark" required><div class="invalid-feedback">Enter a destination.</div></div>
+              <div class="col-md-2 d-grid"><button class="btn btn-main" id="searchRouteButton" type="submit">Find routes</button></div>
+              <div class="col-12 d-flex flex-wrap align-items-center justify-content-between gap-2">
+                <label class="route-search-consent"><input class="form-check-input mt-0" id="locationConsent" type="checkbox"><span>I agree to send these place names to Photon for geocoding, the resulting coordinates to OSRM for routing, and load map tiles from OpenStreetMap. No profile details are sent.</span></label>
+                <button class="btn btn-quiet btn-sm" id="sampleRouteButton" type="button">Load sample route</button>
+              </div>
+            </div>
+            <div class="route-search-status" id="routeSearchStatus" role="status" aria-live="polite">Use the sample trip or enter locations and consent to external map services.</div>
+          </form>
+          <section class="card">
+            <div class="card-head"><div><h2 class="card-title">Street map and route geometry</h2><div class="card-sub">Road data from OpenStreetMap · routing profile estimates from OSRM</div></div><span class="tag tag-amber">No traffic data</span></div>
+            <div class="map-wrap"><span class="map-note" id="routeMapNote">KARUR · OPENSTREETMAP</span><div class="map" id="routeMap" role="application" aria-label="OpenStreetMap route comparison"></div></div>
+            <div class="map-legend"><span class="legend-item"><i class="legend-line"></i>Primary route</span><span class="legend-item"><i class="legend-dot" style="background:#517da2"></i>Alternative corridor</span><span class="legend-item"><i class="legend-dot" style="background:#16815c"></i>Pickup</span><span class="legend-item"><i class="legend-dot" style="background:#4a7698"></i>Destination</span></div>
+            <div class="map-bottom-note">Map data © OpenStreetMap contributors · route estimates from the public OSRM server. Map and routing need an internet connection.</div>
+          </section>
+          <div class="route-grid" id="routeOptions"><div class="card loading-line">Requesting road-network route estimates…</div></div>
+          <div class="notice" id="routeNotice" role="status" aria-live="polite">Route choice considers distance and nominal routing time only. It does not evaluate pedestrians, cattle, road quality, closures, weather, vehicle limits or real-time congestion.</div>
+        </section>
+
+        <section class="page-view" id="page-fleet" data-title="Fleet">
+          <div class="page-heading">
+            <div><div class="eyebrow">Vehicle operations · simulated</div><h1>Fleet overview</h1><p class="page-description">Fleet values are generated locally. “Locate” shows a simulated position and does not track a real vehicle.</p></div>
+            <div class="page-actions"><span class="tag tag-amber">SIMULATED DATA</span><button class="btn btn-main" id="refreshFleet" type="button">↻ Refresh fleet data</button></div>
+          </div>
+          <div class="stats">
+            <article class="card stat-card"><span class="stat-icon">●</span><span><span class="stat-label">Connected</span><span class="stat-value d-block" id="fleetOnline">—</span><span class="stat-note">Simulated connection status</span></span></article>
+            <article class="card stat-card"><span class="stat-icon">↗</span><span><span class="stat-label">On mission</span><span class="stat-value d-block">02</span><span class="stat-note">Sample dispatches</span></span></article>
+            <article class="card stat-card"><span class="stat-icon">▰</span><span><span class="stat-label">Charging</span><span class="stat-value d-block">01</span><span class="stat-note">Sample status</span></span></article>
+            <article class="card stat-card"><span class="stat-icon">✈</span><span><span class="stat-label">Air units</span><span class="stat-value d-block">01</span><span class="stat-note">Simulation</span></span></article>
+          </div>
+          <section class="card">
+            <div class="card-head"><div><h2 class="card-title">Connected vehicles</h2><div class="card-sub">Values are randomized locally when refreshed</div></div><span class="tag" id="fleetUpdated">Just now</span></div>
+            <div class="table-wrap">
+              <table class="table fleet-table">
+                <thead><tr><th>Vehicle</th><th>Type / service</th><th>Connection</th><th>Speed</th><th>Battery</th><th>Current area</th><th>Actions</th></tr></thead>
+                <tbody id="fleetBody"></tbody>
+              </table>
+            </div>
+          </section>
+          <section class="card mt-3">
+            <div class="card-head"><div><h2 class="card-title">Selected vehicle</h2><div class="card-sub">Choose “Inspect” on a fleet row for a summary</div></div></div>
+            <div class="card-body" id="vehicleDetail">No vehicle selected.</div>
+          </section>
+        </section>
+
+        <section class="page-view" id="page-services" data-title="Services">
+          <div class="page-heading">
+            <div><div class="eyebrow">Mobility products · service portfolio</div><h1>Autonomous services</h1><p class="page-description">One operations interface for passenger trips, local delivery and aerial inspection workflows.</p></div>
+            <span class="tag tag-amber">LOCAL REQUESTS ONLY</span>
+          </div>
+          <div class="service-grid">
+            <article class="card service-card"><span class="service-icon">↗</span><h2>Autonomous cab</h2><p>Passenger pickup and drop-off workflow with route selection and simulated vehicle availability.</p><button class="btn btn-main service-open" data-service="Cab service" type="button">Plan a cab trip →</button></article>
+            <article class="card service-card"><span class="service-icon">▣</span><h2>Parcel delivery</h2><p>Local parcel mission with pickup, recipient stop, route alternatives and status tracking.</p><button class="btn btn-main service-open" data-service="Parcel delivery" type="button">Plan a parcel route →</button></article>
+            <article class="card service-card"><span class="service-icon">◫</span><h2>Food &amp; grocery</h2><p>Short-radius grocery and meal delivery workflow for a controlled operating area.</p><button class="btn btn-main service-open" data-service="Food & grocery" type="button">Plan a local delivery →</button></article>
+            <article class="card service-card"><span class="service-icon">＋</span><h2>Medical courier</h2><p>Priority sample delivery workflow with service classification and route comparison.</p><button class="btn btn-main service-open" data-service="Medical courier" type="button">Plan a medical run →</button></article>
+            <article class="card service-card"><span class="service-icon">⇄</span><h2>Campus shuttle</h2><p>Fixed-stop mobility concept for campuses, industrial parks and closed sites.</p><button class="btn btn-main service-open" data-service="Campus shuttle" type="button">View shuttle routes →</button></article>
+            <article class="card service-card"><span class="service-icon">✈</span><h2>Drone survey</h2><p>Simulated aerial inspection and delivery-control workflow with a geofence display.</p><button class="btn btn-main" data-navigate="air" type="button">Open air operations →</button></article>
+          </div>
+          <div class="service-band"><strong>Service boundary:</strong> “Plan” actions create a local preview only. No booking, payment, dispatch, delivery, aircraft flight or vehicle movement occurs.</div>
+        </section>
+
+        <section class="page-view" id="page-tools" data-title="Route tools">
+          <div class="page-heading">
+            <div><div class="eyebrow">Planning lab · local calculations</div><h1>Route tools</h1><p class="page-description">Multi-stop optimization, candidate-graph routing, local road alerts, parking search, trip costs and a user-defined geofence. Scores and traffic are illustrative—not live safety or traffic data.</p></div>
+            <span class="tag tag-amber">USER-INITIATED TOOLS</span>
+          </div>
+          <section class="card">
+            <div class="card-head"><div><h2 class="card-title">Tools map</h2><div class="card-sub">OpenStreetMap tiles · overlays are calculated or entered locally</div></div><span class="tag" id="tileCacheStatus">Tile cache off</span></div>
+            <div class="map-wrap"><span class="map-note">ROUTE TOOLS · ALERTS · PARKING · GEOFENCE</span><div class="map tool-map" id="toolsMap" role="application" aria-label="Map for route tools, saved alerts, parking and geofence"></div></div>
+            <div class="card-body tool-inline">
+              <label class="form-check route-search-consent"><input class="form-check-input mt-0" id="offlineCacheConsent" type="checkbox"><span>Opt in to cache map tiles visible in this browser for later offline viewing. Tile availability depends on browser storage and OpenStreetMap tile policy.</span></label>
+              <button class="btn btn-quiet btn-sm" id="cacheVisibleTiles" type="button">Cache visible tiles</button>
+            </div>
+          </section>
+
+          <div class="tool-grid">
+            <section class="card tool-card">
+              <h2>Multi-stop trip optimizer</h2>
+              <p class="tool-copy">Uses OSRM road-distance matrices, nearest-neighbor ordering and 2-opt improvement. Enter intermediate stop names; current route endpoints are used as start and finish.</p>
+              <label class="form-label" for="optimizerStops">Intermediate stops (one place per line, up to 6)</label>
+              <textarea class="form-control" id="optimizerStops" rows="3" maxlength="700" placeholder="Add a stop name on each line"></textarea>
+              <label class="route-search-consent mt-2"><input class="form-check-input mt-0" id="optimizerConsent" type="checkbox"><span>I consent to send intermediate stop names to Photon and all trip coordinates to OSRM.</span></label>
+              <button class="btn btn-main mt-2" id="optimizeStops" type="button">Optimize stop order</button>
+              <div class="tool-result" id="optimizerResult" role="status" aria-live="polite">Start and destination: use the currently selected route endpoints.</div>
+            </section>
+
+            <section class="card tool-card">
+              <h2>Dijkstra / A* route and traffic simulation</h2>
+              <p class="tool-copy">Runs Dijkstra or A* on the route-candidate graph returned by the current OSRM comparison. Traffic multipliers are randomized locally; flood alerts can remove nearby candidate edges.</p>
+              <div class="d-flex flex-wrap gap-2">
+                <button class="btn btn-quiet" id="runDijkstra" type="button">Run Dijkstra</button>
+                <button class="btn btn-quiet" id="runAStar" type="button">Run A*</button>
+                <button class="btn btn-main" id="simulateTraffic" type="button">Simulate traffic</button>
+              </div>
+              <div class="tool-result" id="graphResult" role="status" aria-live="polite">Load route options first. This graph contains route candidates, not the full street network.</div>
+            </section>
+
+            <section class="card tool-card">
+              <h2>Road alerts · local database</h2>
+              <p class="tool-copy">Create and manage alerts in this browser's localStorage. Flood alerts mark nearby candidate-route segments as restricted; this is not a verified road-closure feed.</p>
+              <form id="alertForm" novalidate>
+                <div class="row g-2">
+                  <div class="col-sm-6"><label class="form-label" for="alertTitle">Alert name</label><input class="form-control" id="alertTitle" maxlength="80" required placeholder="e.g. Water on road"></div>
+                  <div class="col-sm-6"><label class="form-label" for="alertType">Type</label><select class="form-select" id="alertType"><option value="Road work">Road work</option><option value="Flood">Flood / water</option><option value="Closure">Closure</option><option value="Hazard">Other hazard</option></select></div>
+                  <div class="col-sm-4"><label class="form-label" for="alertLat">Latitude</label><input class="form-control" id="alertLat" type="number" step="any" min="-90" max="90" required></div>
+                  <div class="col-sm-4"><label class="form-label" for="alertLon">Longitude</label><input class="form-control" id="alertLon" type="number" step="any" min="-180" max="180" required></div>
+                  <div class="col-sm-4"><label class="form-label" for="alertRadius">Radius (m)</label><input class="form-control" id="alertRadius" type="number" min="10" max="5000" step="10" required></div>
+                </div>
+                <button class="btn btn-main mt-2" id="saveAlertButton" type="submit">Save local alert</button>
+                <button class="btn btn-quiet mt-2" id="cancelAlertEdit" type="button" hidden>Cancel edit</button>
+              </form>
+              <div class="tool-result" id="alertStatus" role="status" aria-live="polite"></div>
+              <div class="tool-list mt-2" id="alertList"></div>
+            </section>
+
+            <section class="card tool-card">
+              <h2>Weighted safety indicator</h2>
+              <p class="tool-copy">Enter 0–100 ratings based on your own observations. Higher is better; this arithmetic indicator is not a safety certification or live hazard assessment.</p>
+              <form id="safetyForm">
+                <div class="row g-2">
+                  <div class="col-6"><label class="form-label" for="safetyRoad">Road condition (25%)</label><input class="form-control safety-input" id="safetyRoad" type="number" min="0" max="100" step="1" required></div>
+                  <div class="col-6"><label class="form-label" for="safetyVisibility">Visibility (25%)</label><input class="form-control safety-input" id="safetyVisibility" type="number" min="0" max="100" step="1" required></div>
+                  <div class="col-6"><label class="form-label" for="safetyFlood">Flood clearance (30%)</label><input class="form-control safety-input" id="safetyFlood" type="number" min="0" max="100" step="1" required></div>
+                  <div class="col-6"><label class="form-label" for="safetyIncidents">Incident history (20%)</label><input class="form-control safety-input" id="safetyIncidents" type="number" min="0" max="100" step="1" required></div>
+                </div>
+                <button class="btn btn-quiet mt-2" type="submit">Calculate indicator</button>
+              </form>
+              <div class="tool-result" id="safetyResult" role="status" aria-live="polite">No indicator calculated.</div>
+            </section>
+
+            <section class="card tool-card">
+              <h2>Nearby parking finder</h2>
+              <p class="tool-copy">Searches OpenStreetMap parking within the entered radius of the current route origin. Your route origin is sent only after you opt in.</p>
+              <div class="row g-2 align-items-end">
+                <div class="col-5"><label class="form-label" for="parkingRadius">Radius (km)</label><input class="form-control" id="parkingRadius" type="number" min="0.2" max="10" step="0.1" required></div>
+                <div class="col-7"><label class="route-search-consent"><input class="form-check-input mt-0" id="parkingConsent" type="checkbox"><span>Send origin coordinates to OpenStreetMap Overpass.</span></label></div>
+              </div>
+              <button class="btn btn-main mt-2" id="findParking" type="button">Find parking</button>
+              <div class="tool-result" id="parkingResult" role="status" aria-live="polite">No parking search run.</div>
+              <div class="tool-list" id="parkingList"></div>
+            </section>
+
+            <section class="card tool-card">
+              <h2>Trip cost calculator</h2>
+              <p class="tool-copy">Estimated cost = route km × cost/km + hours × hourly cost + tolls + parking. Enter all values; the result is only a planning estimate.</p>
+              <form id="costForm">
+                <div class="row g-2">
+                  <div class="col-6"><label class="form-label" for="costPerKm">Cost per km</label><input class="form-control cost-input" id="costPerKm" type="number" min="0" step="0.01" required></div>
+                  <div class="col-6"><label class="form-label" for="hourlyCost">Cost per hour</label><input class="form-control cost-input" id="hourlyCost" type="number" min="0" step="0.01" required></div>
+                  <div class="col-6"><label class="form-label" for="tripTolls">Tolls</label><input class="form-control cost-input" id="tripTolls" type="number" min="0" step="0.01" required></div>
+                  <div class="col-6"><label class="form-label" for="tripParking">Parking cost</label><input class="form-control cost-input" id="tripParking" type="number" min="0" step="0.01" required></div>
+                </div>
+                <button class="btn btn-quiet mt-2" type="submit">Estimate trip cost</button>
+              </form>
+              <div class="tool-result" id="costResult" role="status" aria-live="polite">Select a road route and enter your rates.</div>
+            </section>
+
+            <section class="card tool-card">
+              <h2>GPS geofence</h2>
+              <p class="tool-copy">Use the browser's GPS permission or enter coordinates. This only checks distance to a circle and does not create a legal boundary.</p>
+              <div class="row g-2">
+                <div class="col-4"><label class="form-label" for="fenceLat">Center latitude</label><input class="form-control" id="fenceLat" type="number" min="-90" max="90" step="any" required></div>
+                <div class="col-4"><label class="form-label" for="fenceLon">Center longitude</label><input class="form-control" id="fenceLon" type="number" min="-180" max="180" step="any" required></div>
+                <div class="col-4"><label class="form-label" for="fenceRadius">Radius (m)</label><input class="form-control" id="fenceRadius" type="number" min="10" max="100000" step="10" required></div>
+                <div class="col-6"><label class="form-label" for="gpsLat">Position latitude</label><input class="form-control" id="gpsLat" type="number" min="-90" max="90" step="any" required></div>
+                <div class="col-6"><label class="form-label" for="gpsLon">Position longitude</label><input class="form-control" id="gpsLon" type="number" min="-180" max="180" step="any" required></div>
+              </div>
+              <div class="d-flex flex-wrap gap-2 mt-2"><button class="btn btn-quiet" id="getGpsPosition" type="button">Use my GPS position</button><button class="btn btn-main" id="checkGeofence" type="button">Check geofence</button></div>
+              <div class="tool-result" id="geofenceResult" role="status" aria-live="polite">No GPS position requested.</div>
+            </section>
+          </div>
+        </section>
+
+        <section class="page-view" id="page-air" data-title="Air operations">
+          <div class="page-heading">
+            <div><div class="eyebrow">UAV-02 · simulated air unit</div><h1>Air operations</h1><p class="page-description">A control-room concept for inspection and delivery drones. Controls below change the visual simulation only and are not connected to a flight controller.</p></div>
+            <span class="tag tag-amber">NO AIRCRAFT LINK</span>
+          </div>
+          <div class="air-grid">
+            <section class="card">
+              <div class="card-head"><div><h2 class="card-title">Operating-area map</h2><div class="card-sub">Karur area · illustrative geofence ring</div></div><span class="tag tag-green" id="droneMapState">On pad</span></div>
+              <div class="map-wrap"><span class="map-note">MAP VIEW · SIMULATED AIRCRAFT</span><div class="map air-map" id="airMap" role="application" aria-label="Map showing a simulated drone and an illustrative geofence"></div></div>
+              <div class="map-bottom-note">Geofence illustration only. This is not airspace authorization and is not suitable for flight planning.</div>
+            </section>
+            <div class="stack">
+              <section class="card">
+                <div class="card-head"><div><h2 class="card-title">UAV-02 telemetry</h2><div class="card-sub">Randomized values</div></div><span class="tag tag-amber">SIMULATED</span></div>
+                <div class="card-body">
+                  <div class="telemetry">
+                    <div class="telemetry-cell"><div class="telemetry-label">State</div><div class="telemetry-value" id="droneState">On pad</div></div>
+                    <div class="telemetry-cell"><div class="telemetry-label">Battery</div><div class="telemetry-value" id="droneBattery">78%</div></div>
+                    <div class="telemetry-cell"><div class="telemetry-label">Altitude</div><div class="telemetry-value"><span id="droneAltitude">0</span> m</div></div>
+                    <div class="telemetry-cell"><div class="telemetry-label">Heading</div><div class="telemetry-value" id="droneHeading">N</div></div>
+                  </div>
+                  <label class="form-label mt-3" for="altitudeControl">Preview altitude <span id="altitudeLabel">0 m</span></label>
+                  <input class="form-range" id="altitudeControl" type="range" min="0" max="60" step="2" value="0">
+                  <div class="control-pad" aria-label="Simulated drone direction pad">
+                    <button class="north" type="button" data-heading="N" aria-label="Set heading north">↑</button>
+                    <button class="west" type="button" data-heading="W" aria-label="Set heading west">←</button>
+                    <button class="center" type="button" id="holdDrone" aria-label="Hold simulated drone">•</button>
+                    <button class="east" type="button" data-heading="E" aria-label="Set heading east">→</button>
+                    <button class="south" type="button" data-heading="S" aria-label="Set heading south">↓</button>
+                  </div>
+                  <div class="d-flex flex-wrap gap-2">
+                    <button class="btn btn-main flex-fill" id="launchDrone" type="button">Start flight preview</button>
+                    <button class="btn btn-quiet flex-fill" id="returnDrone" type="button">Return to pad</button>
+                    <button class="btn btn-danger-soft flex-fill" id="landDrone" type="button">Land preview</button>
+                  </div>
+                  <div class="status-line" id="droneMessage" role="status" aria-live="polite">Aircraft is grounded. Controls change only this visual simulation.</div>
+                </div>
+              </section>
+              <section class="card">
+                <div class="card-head"><div><h2 class="card-title">Mission type</h2><div class="card-sub">Choose an example UAV workflow</div></div></div>
+                <div class="card-body"><select class="form-select" id="droneMission"><option>Site inspection</option><option>Medical payload concept</option><option>Infrastructure survey</option><option>Campus parcel handoff</option></select><div class="status-line" id="droneMissionNote">No real flight plan is generated.</div></div>
+              </section>
+            </div>
+          </div>
+        </section>
+
+        <footer class="page-footer">Fleet, hazards, traffic and aircraft data are simulated. OpenStreetMap tiles, Overpass, Photon and OSRM require internet access and have no production service guarantee. Location searches require opt-in. Alerts are stored in this browser only; no service can control a real vehicle or aircraft.</footer>
+      </main>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      const locationData = {
+        pickup: { name: "Velliyanai, Karur", lat: 10.8453635, lon: 78.1196222 },
+        dropoff: { name: "Karur New Bus Stand", lat: 10.9451674, lon: 78.0811571 },
+        waypoint: { name: "Route comparison waypoint", lat: 10.900803, lon: 78.094635 }
+      };
+      const sampleLocations = {
+        pickup: { name: locationData.pickup.name, lat: locationData.pickup.lat, lon: locationData.pickup.lon },
+        dropoff: { name: locationData.dropoff.name, lat: locationData.dropoff.lat, lon: locationData.dropoff.lon }
+      };
+      const routeSuggestions = [
+        { origin: "Velliyanai, Karur", destination: "Karur New Bus Stand", label: "Town-to-bus-stand trip" },
+        { origin: "Karur Railway Junction", destination: "Karur New Bus Stand", label: "Railway station pickup" },
+        { origin: "Pasupathipalayam, Karur", destination: "Karur New Bus Stand", label: "Local neighborhood trip" },
+        { origin: "Karur Government Medical College Hospital", destination: "Karur New Bus Stand", label: "Hospital-to-town trip" },
+        { origin: "Karur New Bus Stand", destination: "Velliyanai, Karur", label: "Return journey" }
+      ];
+      let lastSuggestedRoute = -1;
+      const routeEndpoints = [
+        [locationData.pickup.lon, locationData.pickup.lat],
+        [locationData.dropoff.lon, locationData.dropoff.lat]
+      ];
+      const routeChoices = [];
+      const maps = {};
+      let selectedRoute = 0;
+      let routeLoading = false;
+      let hazardsVisible = true;
+      let sampleRegion = true;
+      let loggedIn = false;
+      let currentProfile = null;
+      let routeRequestId = 0;
+      let activeService = "Package delivery";
+      let locateAfterNav = null;
+      let droneState = "On pad";
+      let droneHeading = "N";
+      let droneInterval = null;
+      let roadAlerts = [];
+      let alertEditingId = null;
+      let offlineCacheEnabled = false;
+      let parkingResults = [];
+      let geofenceDisplay = null;
+      let optimizedRoute = null;
+      let graphRoutePoints = null;
+      let trafficSimulation = false;
+
+      const hazardTemplates = [
+        { icon: "!", name: "Road-work marker", detail: "Sample obstruction · not a verified report", lat: 10.8728, lon: 78.1112, baseLat: 10.8728, baseLon: 78.1112, level: "Caution" },
+        { icon: "P", name: "Pedestrian crossing", detail: "Example road-user zone · review locally", lat: 10.9006, lon: 78.0954, baseLat: 10.9006, baseLon: 78.0954, level: "Review" },
+        { icon: "⋯", name: "Loose debris", detail: "Synthetic hazard pin · location is illustrative", lat: 10.9285, lon: 78.0877, baseLat: 10.9285, baseLon: 78.0877, level: "Caution" }
+      ];
+
+      const vehicleDefinitions = [
+        { id: "EV-04", type: "Electric car", service: "Cab service", area: "Velliyanai" },
+        { id: "AMR-12", type: "Delivery rover", service: "Parcel delivery", area: "Karur center" },
+        { id: "EV-08", type: "Electric van", service: "Medical courier", area: "Chinnandankoil" },
+        { id: "UAV-02", type: "Multirotor drone", service: "Aerial inspection", area: "Karur test zone" }
+      ];
+      let fleet = [];
+
+      function randomBetween(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+      }
+
+      function randomizeHazards() {
+        hazardTemplates.forEach(function (hazard) {
+          hazard.lat = hazard.baseLat + (Math.random() - .5) * .0005;
+          hazard.lon = hazard.baseLon + (Math.random() - .5) * .0005;
+        });
+      }
+
+      function makeFleet() {
+        randomizeHazards();
+        fleet = vehicleDefinitions.map(function (definition, index) {
+          return {
+            id: definition.id,
+            type: definition.type,
+            service: definition.service,
+            area: definition.area,
+            speed: index === 3 ? randomBetween(0, 9) : randomBetween(0, 34),
+            battery: randomBetween(42, 98),
+            connection: index === 3 || Math.random() > .2 ? "Online · simulated" : "Standby · simulated",
+            lat: [10.854, 10.912, 10.934, 10.878][index] + (Math.random() - .5) * .006,
+            lon: [78.116, 78.093, 78.084, 78.123][index] + (Math.random() - .5) * .006
+          };
+        });
+        renderFleet();
+        renderDashboardAlerts();
+        updateConnectionSummary();
+      }
+
+      function updateConnectionSummary() {
+        const online = fleet.filter(function (vehicle) { return vehicle.connection.indexOf("Online") === 0; }).length;
+        document.getElementById("onlineCount").textContent = online + " / " + fleet.length;
+        document.getElementById("fleetOnline").textContent = online + " / " + fleet.length;
+        document.getElementById("connectionSummary").textContent = online + " simulated vehicles online";
+      }
+
+      function renderFleet() {
+        const body = document.getElementById("fleetBody");
+        body.innerHTML = "";
+        fleet.forEach(function (vehicle) {
+          const row = document.createElement("tr");
+          const statusClass = vehicle.connection.indexOf("Online") === 0 ? "tag-green" : "tag-amber";
+          row.innerHTML =
+            "<td><span class=\"vehicle-id\">" + vehicle.id + "</span><div class=\"vehicle-sub\">Simulated profile</div></td>" +
+            "<td>" + vehicle.type + "<div class=\"vehicle-sub\">" + vehicle.service + "</div></td>" +
+            "<td><span class=\"tag " + statusClass + "\">" + vehicle.connection + "</span></td>" +
+            "<td>" + vehicle.speed + " km/h</td>" +
+            "<td>" + vehicle.battery + "%</td>" +
+            "<td>" + vehicle.area + "</td>" +
+            "<td><button class=\"btn btn-quiet py-1 px-2 me-1\" data-locate=\"" + vehicle.id + "\" type=\"button\">Locate</button><button class=\"btn btn-quiet py-1 px-2\" data-inspect=\"" + vehicle.id + "\" type=\"button\">Inspect</button></td>";
+          body.appendChild(row);
+        });
+      }
+
+      function renderDashboardAlerts() {
+        const samples = hazardTemplates.slice().sort(function () { return Math.random() - .5; }).slice(0, 3);
+        const list = document.getElementById("dashboardAlerts");
+        list.innerHTML = "";
+        samples.forEach(function (alert) {
+          const row = document.createElement("div");
+          row.className = "feed-row";
+          row.innerHTML = "<span class=\"feed-icon\">" + alert.icon + "</span><span><span class=\"feed-title d-block\">" + alert.name + "</span><span class=\"feed-detail d-block\">" + alert.detail + "</span></span><span class=\"tag tag-amber\">" + alert.level + "</span>";
+          list.appendChild(row);
+        });
+      }
+
+      function iconFor(text, className) {
+        return L.divIcon({ className: "", html: "<div class=\"" + className + "\"><span>" + text + "</span></div>", iconSize: [27, 27], iconAnchor: [13, 25] });
+      }
+
+      function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, function (character) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[character];
+        });
+      }
+
+      const tileCacheName = "raasta-osm-tiles-v1";
+
+      const CachedTileLayer = L.GridLayer.extend({
+        initialize: function (url, options) {
+          L.GridLayer.prototype.initialize.call(this, options);
+          this._url = url;
+        },
+        createTile: function (coords, done) {
+          const tile = document.createElement("img");
+          tile.alt = "";
+          tile.setAttribute("role", "presentation");
+          let objectUrl = null;
+          tile.onload = function () {
+            if (objectUrl) URL.revokeObjectURL(objectUrl);
+            done(null, tile);
+          };
+          tile.onerror = function (error) {
+            if (objectUrl) URL.revokeObjectURL(objectUrl);
+            done(error, tile);
+          };
+          const url = L.Util.template(this._url, L.extend({
+            s: this.options.subdomains[coords.x % this.options.subdomains.length]
+          }, coords));
+          if (!offlineCacheEnabled || !window.caches) {
+            tile.src = url;
+            return tile;
+          }
+          (async function () {
+            let cache = null;
+            try {
+              cache = await window.caches.open(tileCacheName);
+              const cached = await cache.match(url);
+              if (cached) {
+                objectUrl = URL.createObjectURL(await cached.blob());
+                tile.src = objectUrl;
+                return;
+              }
+              const response = await fetch(url, { mode: "cors" });
+              if (!response.ok || response.type === "opaque") throw new Error("Tile request was not cacheable.");
+              try {
+                await cache.put(url, response.clone());
+                const keys = await cache.keys();
+                if (keys.length > 300) {
+                  await Promise.all(keys.slice(0, keys.length - 300).map(function (request) { return cache.delete(request); }));
+                }
+              } catch (storageError) {
+                updateOfflineCacheStatus("Tile storage unavailable");
+              }
+              objectUrl = URL.createObjectURL(await response.blob());
+              tile.src = objectUrl;
+            } catch (error) {
+              if (cache) {
+                try {
+                  const cached = await cache.match(url);
+                  if (cached) {
+                    objectUrl = URL.createObjectURL(await cached.blob());
+                    tile.src = objectUrl;
+                    return;
+                  }
+                } catch (cacheError) {
+                  updateOfflineCacheStatus("Could not read cached map tiles");
+                }
+              }
+              tile.src = url;
+              if (offlineCacheEnabled) updateOfflineCacheStatus("Tile cache unavailable; using online tiles");
+            }
+          }());
+          return tile;
+        }
+      });
+
+      function createTileLayer() {
+        return new CachedTileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          maxZoom: 19,
+          subdomains: "abc",
+          crossOrigin: true,
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>'
+        });
+      }
+
+      function createMap(elementId) {
+        if (maps[elementId]) return maps[elementId];
+        const map = L.map(elementId, { zoomControl: true, scrollWheelZoom: false }).setView([10.895, 78.101], 12);
+        const tileLayer = createTileLayer().addTo(map);
+        const groups = {
+          map: map,
+          tileLayer: tileLayer,
+          routes: L.layerGroup().addTo(map),
+          points: L.layerGroup().addTo(map),
+          hazards: L.layerGroup().addTo(map),
+          vehicles: L.layerGroup().addTo(map),
+          geofence: L.layerGroup().addTo(map),
+          tools: L.layerGroup().addTo(map),
+          parking: L.layerGroup().addTo(map)
+        };
+        maps[elementId] = groups;
+        drawMapGroups(groups, elementId === "routeMap");
+        drawToolOverlays(groups);
+        if (elementId === "airMap") {
+          L.circle([10.895, 78.101], { radius: 1100, color: "#b78338", weight: 2, dashArray: "5 6", fillColor: "#e5bd76", fillOpacity: .08 }).addTo(groups.geofence);
+        }
+        return groups;
+      }
+
+      function drawMapGroups(groups, showAllRoutes) {
+        groups.routes.clearLayers();
+        groups.points.clearLayers();
+        groups.hazards.clearLayers();
+        groups.vehicles.clearLayers();
+
+        if (routeChoices.length) {
+          routeChoices.forEach(function (route, index) {
+            if (!showAllRoutes && index !== selectedRoute) return;
+            const active = index === selectedRoute;
+            const color = index === 0 ? "#16815c" : "#507ea0";
+            L.polyline(route.points, {
+              color: color,
+              weight: active ? 5 : 4,
+              opacity: active ? .92 : .58,
+              dashArray: index === 1 ? "8 7" : null,
+              lineCap: "round",
+              lineJoin: "round"
+            }).addTo(groups.routes).bindTooltip(route.name + " · " + formatDistance(route.distance));
+          });
+        }
+
+        L.marker([locationData.pickup.lat, locationData.pickup.lon], { icon: iconFor("A", "map-pin pin-green") })
+          .bindPopup("<strong>Pickup</strong><br>" + escapeHtml(locationData.pickup.name)).addTo(groups.points);
+        L.marker([locationData.dropoff.lat, locationData.dropoff.lon], { icon: iconFor("B", "map-pin pin-blue") })
+          .bindPopup("<strong>Drop-off</strong><br>" + escapeHtml(locationData.dropoff.name)).addTo(groups.points);
+
+        if (hazardsVisible && sampleRegion) {
+          hazardTemplates.forEach(function (hazard) {
+            L.circleMarker([hazard.lat, hazard.lon], { radius: 7, color: "#fff", weight: 2, fillColor: "#c7803c", fillOpacity: .95 })
+              .bindPopup("<strong>Simulated obstacle</strong><br>" + escapeHtml(hazard.name) + "<br><small>Not a live road report</small>").addTo(groups.hazards);
+          });
+        }
+
+        fleet.slice(0, 3).forEach(function (vehicle) {
+          L.marker([vehicle.lat, vehicle.lon], { icon: iconFor(vehicle.id.slice(-2), "vehicle-pin") })
+            .bindPopup("<strong>" + vehicle.id + "</strong><br>" + vehicle.service + "<br><small>Simulated location</small>").addTo(groups.vehicles);
+        });
+        if (groups.map.getContainer().id === "toolsMap") drawToolOverlays(groups);
+      }
+
+      function drawToolOverlays(groups) {
+        groups.tools.clearLayers();
+        groups.parking.clearLayers();
+        roadAlerts.forEach(function (alert) {
+          const color = alert.type === "Flood" ? "#2587a8" : "#c7803c";
+          L.circle([alert.lat, alert.lon], {
+            radius: alert.radius,
+            color: color,
+            weight: 2,
+            dashArray: alert.type === "Flood" ? "5 4" : null,
+            fillColor: color,
+            fillOpacity: .12
+          }).bindPopup("<strong>" + escapeHtml(alert.title) + "</strong><br>" + escapeHtml(alert.type) + " · local alert<br><small>" + alert.radius + " m restriction radius</small>").addTo(groups.tools);
+        });
+        if (optimizedRoute && optimizedRoute.points) {
+          L.polyline(optimizedRoute.points, { color: "#5c64b5", weight: 5, opacity: .9 })
+            .bindTooltip("Optimized multi-stop route").addTo(groups.tools);
+        }
+        if (graphRoutePoints) {
+          L.polyline(graphRoutePoints, { color: "#c14678", weight: 5, opacity: .88, dashArray: "7 5" })
+            .bindTooltip("Shortest path on candidate-route graph").addTo(groups.tools);
+        }
+        parkingResults.forEach(function (parking) {
+          L.marker([parking.lat, parking.lon], { icon: iconFor("P", "map-pin pin-blue") })
+            .bindPopup("<strong>" + escapeHtml(parking.name) + "</strong><br>OpenStreetMap parking").addTo(groups.parking);
+        });
+        if (geofenceDisplay) {
+          L.circle([geofenceDisplay.lat, geofenceDisplay.lon], {
+            radius: geofenceDisplay.radius,
+            color: "#865db7",
+            weight: 2,
+            dashArray: "6 5",
+            fillColor: "#a993cf",
+            fillOpacity: .12
+          }).bindPopup("User-defined geofence · illustrative only").addTo(groups.tools);
+          if (Number.isFinite(geofenceDisplay.positionLat) && Number.isFinite(geofenceDisplay.positionLon)) {
+            L.circleMarker([geofenceDisplay.positionLat, geofenceDisplay.positionLon], {
+              radius: 6,
+              color: "#fff",
+              weight: 2,
+              fillColor: "#7048a5",
+              fillOpacity: 1
+            }).bindPopup("Position used for local distance check").addTo(groups.tools);
+          }
+        }
+      }
+
+      function redrawMaps() {
+        Object.keys(maps).forEach(function (key) {
+          drawMapGroups(maps[key], key === "routeMap");
+          maps[key].map.invalidateSize();
+        });
+      }
+
+      function formatDistance(meters) {
+        return (meters / 1000).toFixed(1) + " km";
+      }
+
+      function formatDuration(seconds) {
+        const minutes = seconds / 60;
+        return minutes.toFixed(1) + " min";
+      }
+
+      function setToolStatus(id, message, isError) {
+        const element = document.getElementById(id);
+        element.classList.toggle("error", Boolean(isError));
+        element.textContent = message;
+      }
+
+      function loadRoadAlerts() {
+        try {
+          const saved = window.localStorage.getItem("raasta-road-alerts");
+          const parsed = saved ? JSON.parse(saved) : [];
+          if (!Array.isArray(parsed)) throw new Error("Saved alerts are not a list.");
+          roadAlerts = parsed.filter(function (alert) {
+            return alert && typeof alert.id === "string" && typeof alert.title === "string" &&
+              typeof alert.type === "string" && Number.isFinite(alert.lat) && Number.isFinite(alert.lon) &&
+              Number.isFinite(alert.radius);
+          });
+          renderRoadAlerts();
+        } catch (error) {
+          roadAlerts = [];
+          setToolStatus("alertStatus", "Could not load local alerts: " + error.message, true);
+        }
+      }
+
+      function saveRoadAlerts() {
+        try {
+          window.localStorage.setItem("raasta-road-alerts", JSON.stringify(roadAlerts));
+          renderRoadAlerts();
+          redrawMaps();
+          return true;
+        } catch (error) {
+          setToolStatus("alertStatus", "Could not save alerts to this browser: " + error.message, true);
+          return false;
+        }
+      }
+
+      function renderRoadAlerts() {
+        const list = document.getElementById("alertList");
+        if (!list) return;
+        list.innerHTML = "";
+        roadAlerts.forEach(function (alert) {
+          const row = document.createElement("div");
+          row.className = "tool-row";
+          row.innerHTML = "<span><strong>" + escapeHtml(alert.title) + "</strong><small>" + escapeHtml(alert.type) + " · " +
+            alert.lat.toFixed(5) + ", " + alert.lon.toFixed(5) + " · " + alert.radius + " m</small></span>" +
+            "<span class=\"d-flex gap-1\"><button class=\"btn btn-quiet btn-sm\" type=\"button\" data-edit-alert=\"" + escapeHtml(alert.id) + "\">Edit</button>" +
+            "<button class=\"btn btn-danger-soft btn-sm\" type=\"button\" data-delete-alert=\"" + escapeHtml(alert.id) + "\">Delete</button></span>";
+          list.appendChild(row);
+        });
+        if (!roadAlerts.length) list.innerHTML = "<div class=\"tool-copy mb-0\">No local road alerts saved.</div>";
+      }
+
+      function resetAlertForm() {
+        document.getElementById("alertForm").reset();
+        document.getElementById("alertForm").classList.remove("was-validated");
+        document.getElementById("alertForm").dataset.editing = "";
+        alertEditingId = null;
+        document.getElementById("saveAlertButton").textContent = "Save local alert";
+        document.getElementById("cancelAlertEdit").hidden = true;
+      }
+
+      function handleAlertSubmit(event) {
+        event.preventDefault();
+        const form = event.currentTarget;
+        form.classList.add("was-validated");
+        if (!form.checkValidity()) return;
+        const alert = {
+          id: alertEditingId || (Date.now().toString(36) + Math.random().toString(36).slice(2, 8)),
+          title: document.getElementById("alertTitle").value.trim(),
+          type: document.getElementById("alertType").value,
+          lat: Number(document.getElementById("alertLat").value),
+          lon: Number(document.getElementById("alertLon").value),
+          radius: Number(document.getElementById("alertRadius").value)
+        };
+        if (!alert.title || !Number.isFinite(alert.lat) || !Number.isFinite(alert.lon) ||
+            alert.lat < -90 || alert.lat > 90 || alert.lon < -180 || alert.lon > 180 ||
+            alert.radius < 10 || alert.radius > 5000) {
+          setToolStatus("alertStatus", "Enter a name, valid coordinates and a radius from 10 to 5,000 metres.", true);
+          return;
+        }
+        if (alertEditingId) {
+          roadAlerts = roadAlerts.map(function (item) { return item.id === alertEditingId ? alert : item; });
+        } else {
+          roadAlerts.push(alert);
+        }
+        if (saveRoadAlerts()) {
+          resetAlertForm();
+          setToolStatus("alertStatus", "Alert saved only in this browser.", false);
+        }
+      }
+
+      function editRoadAlert(id) {
+        const alert = roadAlerts.find(function (item) { return item.id === id; });
+        if (!alert) return;
+        alertEditingId = id;
+        document.getElementById("alertTitle").value = alert.title;
+        document.getElementById("alertType").value = alert.type;
+        document.getElementById("alertLat").value = String(alert.lat);
+        document.getElementById("alertLon").value = String(alert.lon);
+        document.getElementById("alertRadius").value = String(alert.radius);
+        document.getElementById("saveAlertButton").textContent = "Update local alert";
+        document.getElementById("cancelAlertEdit").hidden = false;
+        document.getElementById("alertTitle").focus();
+      }
+
+      function deleteRoadAlert(id) {
+        roadAlerts = roadAlerts.filter(function (alert) { return alert.id !== id; });
+        if (alertEditingId === id) resetAlertForm();
+        if (saveRoadAlerts()) setToolStatus("alertStatus", "Alert deleted from this browser.", false);
+      }
+
+      function haversineMeters(a, b) {
+        const rad = Math.PI / 180;
+        const lat1 = a.lat * rad;
+        const lat2 = b.lat * rad;
+        const dLat = (b.lat - a.lat) * rad;
+        const dLon = (b.lon - a.lon) * rad;
+        const value = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+          Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        const boundedValue = Math.max(0, Math.min(1, value));
+        return 6371000 * 2 * Math.atan2(Math.sqrt(boundedValue), Math.sqrt(1 - boundedValue));
+      }
+
+      function segmentRestricted(a, b) {
+        return roadAlerts.some(function (alert) {
+          if (alert.type !== "Flood") return false;
+          const metersPerDegree = 111320;
+          const longitudeScale = metersPerDegree * Math.cos(alert.lat * Math.PI / 180);
+          const ax = (a.lon - alert.lon) * longitudeScale;
+          const ay = (a.lat - alert.lat) * metersPerDegree;
+          const bx = (b.lon - alert.lon) * longitudeScale;
+          const by = (b.lat - alert.lat) * metersPerDegree;
+          const dx = bx - ax;
+          const dy = by - ay;
+          const segmentLengthSquared = dx * dx + dy * dy;
+          const fraction = segmentLengthSquared
+            ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / segmentLengthSquared))
+            : 0;
+          return Math.hypot(ax + fraction * dx, ay + fraction * dy) <= alert.radius;
+        });
+      }
+
+      function buildCandidateGraph() {
+        if (!routeChoices.length) return null;
+        const nodes = [];
+        const edges = [];
+        const start = { lat: locationData.pickup.lat, lon: locationData.pickup.lon };
+        const end = { lat: locationData.dropoff.lat, lon: locationData.dropoff.lon };
+        nodes.push(start, end);
+        routeChoices.forEach(function (route) {
+          if (!route.points || route.points.length < 2) return;
+          const routePoints = route.points.map(function (point) { return { lat: point[0], lon: point[1] }; });
+          const routeNodes = [0];
+          for (let index = 1; index < routePoints.length - 1; index += 1) {
+            routeNodes.push(nodes.push(routePoints[index]) - 1);
+          }
+          routeNodes.push(1);
+          for (let index = 0; index < routeNodes.length - 1; index += 1) {
+            const from = routeNodes[index];
+            const to = routeNodes[index + 1];
+            const distance = haversineMeters(nodes[from], nodes[to]);
+            if (segmentRestricted(nodes[from], nodes[to])) continue;
+            const factor = trafficSimulation ? (1 + Math.random() * 1.8) : 1;
+            edges.push({ from: from, to: to, weight: distance * factor, distance: distance, route: route.name });
+          }
+        });
+        const adjacency = nodes.map(function () { return []; });
+        edges.forEach(function (edge) {
+          adjacency[edge.from].push({ node: edge.to, weight: edge.weight, distance: edge.distance, route: edge.route });
+          adjacency[edge.to].push({ node: edge.from, weight: edge.weight, distance: edge.distance, route: edge.route });
+        });
+        return { nodes: nodes, adjacency: adjacency, edges: edges };
+      }
+
+      function shortestCandidatePath(useAStar) {
+        const graph = buildCandidateGraph();
+        if (!graph) return null;
+        const distances = graph.nodes.map(function () { return Infinity; });
+        const previous = graph.nodes.map(function () { return null; });
+        const pending = [];
+        function priority(node) {
+          return distances[node] + (useAStar ? haversineMeters(graph.nodes[node], graph.nodes[1]) : 0);
+        }
+        function push(node) {
+          pending.push(node);
+          let index = pending.length - 1;
+          while (index > 0) {
+            const parent = Math.floor((index - 1) / 2);
+            if (priority(pending[parent]) <= priority(pending[index])) break;
+            const swap = pending[parent];
+            pending[parent] = pending[index];
+            pending[index] = swap;
+            index = parent;
+          }
+        }
+        function pop() {
+          const first = pending[0];
+          const last = pending.pop();
+          if (pending.length) {
+            pending[0] = last;
+            let index = 0;
+            while (true) {
+              const left = index * 2 + 1;
+              const right = left + 1;
+              let smallest = index;
+              if (left < pending.length && priority(pending[left]) < priority(pending[smallest])) smallest = left;
+              if (right < pending.length && priority(pending[right]) < priority(pending[smallest])) smallest = right;
+              if (smallest === index) break;
+              const swap = pending[index];
+              pending[index] = pending[smallest];
+              pending[smallest] = swap;
+              index = smallest;
+            }
+          }
+          return first;
+        }
+        distances[0] = 0;
+        push(0);
+        while (pending.length) {
+          const current = pop();
+          if (current === 1) break;
+          graph.adjacency[current].forEach(function (edge) {
+            const nextDistance = distances[current] + edge.weight;
+            if (nextDistance < distances[edge.node]) {
+              distances[edge.node] = nextDistance;
+              previous[edge.node] = current;
+              push(edge.node);
+            }
+          });
+        }
+        if (!Number.isFinite(distances[1])) return { graph: graph, path: null };
+        const path = [];
+        let current = 1;
+        while (current !== null) {
+          path.unshift(current);
+          current = previous[current];
+        }
+        return { graph: graph, path: path, weight: distances[1] };
+      }
+
+      function runGraphRoute(useAStar, simulated) {
+        if (simulated) trafficSimulation = true;
+        const result = shortestCandidatePath(useAStar);
+        if (!result) {
+          setToolStatus("graphResult", "No candidate routes are loaded. Find routes first.", true);
+          return;
+        }
+        if (!result.path) {
+          graphRoutePoints = null;
+          redrawMaps();
+          setToolStatus("graphResult", "No candidate path remains after flood restriction filtering. Review alerts or load another route.", true);
+          return;
+        }
+        graphRoutePoints = result.path.map(function (index) {
+          return [result.graph.nodes[index].lat, result.graph.nodes[index].lon];
+        });
+        redrawMaps();
+        const algorithm = useAStar ? "A*" : "Dijkstra";
+        const mode = trafficSimulation ? "with simulated congestion" : "with equal edge costs";
+        setToolStatus("graphResult", algorithm + " selected a path across " + (result.path.length - 1) +
+          " graph edges, weighted " + (result.weight / 1000).toFixed(2) + " km " + mode +
+          ". Flood alerts exclude candidate segments intersecting a saved flood radius.", false);
+      }
+
+      function optimizeStopOrder(names) {
+        if (!document.getElementById("optimizerConsent").checked) {
+          setToolStatus("optimizerResult", "Consent is required before stop names are sent to Photon and OSRM.", true);
+          return;
+        }
+        const cleanNames = names.map(function (name) { return name.trim(); }).filter(Boolean);
+        if (cleanNames.length > 6) {
+          setToolStatus("optimizerResult", "Add no more than six intermediate stops.", true);
+          return;
+        }
+        const endpoints = [
+          { name: locationData.pickup.name, lat: locationData.pickup.lat, lon: locationData.pickup.lon },
+          { name: locationData.dropoff.name, lat: locationData.dropoff.lat, lon: locationData.dropoff.lon }
+        ];
+        const button = document.getElementById("optimizeStops");
+        button.disabled = true;
+        button.textContent = "Optimizing…";
+        setToolStatus("optimizerResult", "Resolving stops and requesting a road-distance matrix…", false);
+        const stopPromises = cleanNames.map(geocodePlace);
+        Promise.all(stopPromises).then(function (resolved) {
+          const places = [endpoints[0]].concat(resolved, [endpoints[1]]);
+          const coordinates = places.map(function (place) { return place.lon + "," + place.lat; }).join(";");
+          const matrixUrl = "https://router.project-osrm.org/table/v1/driving/" + coordinates + "?annotations=distance";
+          return fetch(matrixUrl, { headers: { "Accept": "application/json" } }).then(function (response) {
+            if (!response.ok) throw new Error("Distance matrix returned HTTP " + response.status + ".");
+            return response.json();
+          }).then(function (matrixData) {
+            if (matrixData.code !== "Ok" || !matrixData.distances) throw new Error("OSRM did not return a usable distance matrix.");
+            const matrix = matrixData.distances;
+            if (matrix.length !== places.length || matrix.some(function (row) { return !Array.isArray(row) || row.length !== places.length; })) {
+              throw new Error("OSRM returned an incomplete distance matrix.");
+            }
+            function roadDistance(from, to) {
+              const distance = matrix[from][to];
+              return Number.isFinite(distance) && distance >= 0 ? distance : Infinity;
+            }
+            const last = places.length - 1;
+            let order = [0];
+            const remaining = [];
+            for (let index = 1; index < last; index += 1) remaining.push(index);
+            while (remaining.length) {
+              const from = order[order.length - 1];
+              remaining.sort(function (a, b) {
+                return roadDistance(from, a) - roadDistance(from, b);
+              });
+              if (!Number.isFinite(roadDistance(from, remaining[0]))) {
+                throw new Error("No road connection was found from " + places[from].name + " to the remaining stops.");
+              }
+              order.push(remaining.shift());
+            }
+            order.push(last);
+            function orderDistance(candidate) {
+              return candidate.slice(0, -1).reduce(function (total, placeIndex, index) {
+                return total + roadDistance(placeIndex, candidate[index + 1]);
+              }, 0);
+            }
+            let currentDistance = orderDistance(order);
+            let improved = true;
+            while (improved) {
+              improved = false;
+              for (let start = 1; start < order.length - 2; start += 1) {
+                for (let finish = start + 1; finish < order.length - 1; finish += 1) {
+                  const candidate = order.slice();
+                  candidate.splice(start, finish - start + 1, ...order.slice(start, finish + 1).reverse());
+                  const candidateDistance = orderDistance(candidate);
+                  if (candidateDistance + 0.01 < currentDistance) {
+                    order = candidate;
+                    currentDistance = candidateDistance;
+                    improved = true;
+                  }
+                }
+              }
+            }
+            if (order.slice(0, -1).some(function (placeIndex, index) {
+              return !Number.isFinite(roadDistance(placeIndex, order[index + 1]));
+            })) {
+              throw new Error("The stop order contains a pair with no road connection.");
+            }
+            const orderedPlaces = order.map(function (index) { return places[index]; });
+            const routePoints = orderedPlaces.map(function (place) { return [place.lon, place.lat]; });
+            return requestRoute(routePoints, "Optimized multi-stop route", "Nearest-neighbor + 2-opt heuristic").then(function (route) {
+              optimizedRoute = route;
+              redrawMaps();
+              const stopOrder = orderedPlaces.map(function (place) { return place.name; }).join(" → ");
+              setToolStatus("optimizerResult", stopOrder + " · " + formatDistance(route.distance) + " · " +
+                formatDuration(route.duration) + " nominal. Heuristic result, not a guaranteed global optimum.", false);
+            });
+          });
+        }).catch(function (error) {
+          setToolStatus("optimizerResult", "Could not optimize stops: " + error.message, true);
+        }).finally(function () {
+          button.disabled = false;
+          button.textContent = "Optimize stop order";
+        });
+      }
+
+      async function searchParking() {
+        const statusId = "parkingResult";
+        if (!document.getElementById("parkingConsent").checked) {
+          setToolStatus(statusId, "Consent is required before route-origin coordinates are sent to Overpass.", true);
+          return;
+        }
+        const radiusKm = Number(document.getElementById("parkingRadius").value);
+        if (!Number.isFinite(radiusKm) || radiusKm < .2 || radiusKm > 10) {
+          setToolStatus(statusId, "Enter a search radius from 0.2 to 10 km.", true);
+          return;
+        }
+        const button = document.getElementById("findParking");
+        button.disabled = true;
+        setToolStatus(statusId, "Searching OpenStreetMap parking around " + locationData.pickup.name + "…", false);
+        const radius = Math.round(radiusKm * 1000);
+        const query = '[out:json][timeout:20];(node["amenity"="parking"](around:' + radius + "," +
+          locationData.pickup.lat + "," + locationData.pickup.lon + ");way[\"amenity\"=\"parking\"](around:" +
+          radius + "," + locationData.pickup.lat + "," + locationData.pickup.lon +
+          "););out center 30;";
+        try {
+          const response = await fetch("https://overpass-api.de/api/interpreter?data=" + encodeURIComponent(query), {
+            headers: { "Accept": "application/json" }
+          });
+          if (!response.ok) throw new Error("Overpass returned HTTP " + response.status + ".");
+          const data = await response.json();
+          parkingResults = (data.elements || []).map(function (element) {
+            return {
+              id: element.id,
+              name: (element.tags && (element.tags.name || element.tags.operator)) || "Parking area",
+              lat: Number(element.lat !== undefined ? element.lat : element.center && element.center.lat),
+              lon: Number(element.lon !== undefined ? element.lon : element.center && element.center.lon)
+            };
+          }).filter(function (item) { return Number.isFinite(item.lat) && Number.isFinite(item.lon); }).slice(0, 30);
+          const list = document.getElementById("parkingList");
+          list.innerHTML = "";
+          parkingResults.forEach(function (item) {
+            const row = document.createElement("div");
+            row.className = "tool-row";
+            row.innerHTML = "<span><strong>" + escapeHtml(item.name) + "</strong><small>" +
+              item.lat.toFixed(5) + ", " + item.lon.toFixed(5) + "</small></span>";
+            list.appendChild(row);
+          });
+          if (parkingResults.length) {
+            const bounds = L.latLngBounds(parkingResults.map(function (item) { return [item.lat, item.lon]; }));
+            maps.toolsMap.map.fitBounds(bounds, { padding: [28, 28], maxZoom: 16 });
+            setToolStatus(statusId, "Found " + parkingResults.length + " mapped parking feature(s). Map data may be incomplete or out of date.", false);
+          } else {
+            setToolStatus(statusId, "No mapped parking features were returned for this search area.", false);
+          }
+          redrawMaps();
+        } catch (error) {
+          setToolStatus(statusId, "Parking search failed: " + error.message, true);
+        } finally {
+          button.disabled = false;
+        }
+      }
+
+      function updateOfflineCacheStatus(message) {
+        const status = document.getElementById("tileCacheStatus");
+        if (status) status.textContent = message;
+      }
+
+      function setOfflineTileMode(enabled) {
+        offlineCacheEnabled = enabled;
+        if (enabled && !window.caches) {
+          document.getElementById("offlineCacheConsent").checked = false;
+          offlineCacheEnabled = false;
+          updateOfflineCacheStatus("Cache API unavailable");
+          return;
+        }
+        if (enabled) {
+          window.caches.open(tileCacheName).catch(function (error) {
+            document.getElementById("offlineCacheConsent").checked = false;
+            setOfflineTileMode(false);
+            updateOfflineCacheStatus("Could not enable tile cache: " + error.message);
+          });
+        }
+        Object.keys(maps).forEach(function (key) {
+          const groups = maps[key];
+          groups.map.removeLayer(groups.tileLayer);
+          groups.tileLayer = createTileLayer().addTo(groups.map);
+        });
+        updateOfflineCacheStatus(enabled ? "Caching enabled in this browser" : "Tile cache off");
+      }
+
+      async function cacheVisibleTiles() {
+        if (!offlineCacheEnabled) {
+          updateOfflineCacheStatus("Enable tile caching first");
+          return;
+        }
+        const groups = maps.toolsMap || createMap("toolsMap");
+        groups.tileLayer.redraw();
+        updateOfflineCacheStatus("Caching visible map tiles…");
+        try {
+          const cache = await window.caches.open(tileCacheName);
+          window.setTimeout(async function () {
+            try {
+              const count = (await cache.keys()).length;
+              updateOfflineCacheStatus(count + " cached map tiles");
+            } catch (error) {
+              updateOfflineCacheStatus("Could not count cached tiles");
+            }
+          }, 1600);
+        } catch (error) {
+          updateOfflineCacheStatus("Tile cache failed: " + error.message);
+        }
+      }
+
+      function drawGeofenceResult() {
+        const fields = ["fenceLat", "fenceLon", "fenceRadius", "gpsLat", "gpsLon"].map(function (id) {
+          return Number(document.getElementById(id).value);
+        });
+        if (fields.some(function (value) { return !Number.isFinite(value); }) ||
+            Math.abs(fields[0]) > 90 || Math.abs(fields[1]) > 180 || fields[2] < 10 ||
+            Math.abs(fields[3]) > 90 || Math.abs(fields[4]) > 180) {
+          setToolStatus("geofenceResult", "Enter valid center and position coordinates and a radius of at least 10 m.", true);
+          return;
+        }
+        const distance = haversineMeters({ lat: fields[0], lon: fields[1] }, { lat: fields[3], lon: fields[4] });
+        geofenceDisplay = { lat: fields[0], lon: fields[1], radius: fields[2], positionLat: fields[3], positionLon: fields[4] };
+        redrawMaps();
+        if (maps.toolsMap) {
+          const latitudeDelta = fields[2] / 111320;
+          const longitudeScale = Math.abs(Math.cos(fields[0] * Math.PI / 180));
+          const longitudeDelta = longitudeScale < .000001 ? 180 : Math.min(180, fields[2] / (111320 * longitudeScale));
+          const bounds = L.latLngBounds(
+            [Math.max(-90, fields[0] - latitudeDelta), Math.max(-180, fields[1] - longitudeDelta)],
+            [Math.min(90, fields[0] + latitudeDelta), Math.min(180, fields[1] + longitudeDelta)]
+          );
+          bounds.extend([fields[3], fields[4]]);
+          maps.toolsMap.map.fitBounds(bounds, { padding: [28, 28] });
+        }
+        setToolStatus("geofenceResult", "Position is " + distance.toFixed(0) + " m from the center: " +
+          (distance <= fields[2] ? "INSIDE" : "OUTSIDE") + " the " + fields[2] + " m radius.", false);
+      }
+
+      function showAuthPage(name, updateHistory) {
+        const page = ["login", "register", "forgot"].indexOf(name) >= 0 ? name : "login";
+        document.getElementById("authShell").hidden = false;
+        document.getElementById("appShell").hidden = true;
+        document.querySelectorAll(".auth-view").forEach(function (view) {
+          view.classList.toggle("active", view.id === "auth-" + page);
+        });
+        if (updateHistory && window.location.hash !== "#" + page) window.history.pushState({ page: page }, "", "#" + page);
+      }
+
+      function startWorkspace(profile) {
+        loggedIn = true;
+        currentProfile = profile;
+        const badge = document.getElementById("profileBadge");
+        badge.textContent = profile.name || "Guest";
+        badge.title = profile.name ? [profile.role, profile.organization, profile.service].filter(Boolean).join(" · ") : "Guest workspace";
+        document.getElementById("profileSummary").textContent = profile.organization
+          ? [profile.name, profile.role, profile.organization, profile.organizationType, profile.service, profile.region].filter(Boolean).join(" · ")
+          : "Guest workspace · No profile details saved.";
+        document.getElementById("authShell").hidden = true;
+        document.getElementById("appShell").hidden = false;
+        showPage("dashboard");
+        loadRoutes();
+      }
+
+      function geocodePlace(query) {
+        const url = "https://photon.komoot.io/api/?q=" + encodeURIComponent(query) + "&limit=1&lang=en";
+        return fetch(url, { headers: { "Accept": "application/json" } }).then(function (response) {
+          if (!response.ok) throw new Error("Place search returned HTTP " + response.status + ".");
+          return response.json();
+        }).then(function (data) {
+          const feature = data && data.features && data.features[0];
+          if (!feature || !feature.geometry || !feature.geometry.coordinates) {
+            throw new Error("No matching place was found for “" + query + "”. Try a nearby town, address or landmark.");
+          }
+          const properties = feature.properties || {};
+          const lon = Number(feature.geometry.coordinates[0]);
+          const lat = Number(feature.geometry.coordinates[1]);
+          if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+            throw new Error("The place search returned invalid coordinates for “" + query + "”.");
+          }
+          const label = [properties.name, properties.city || properties.locality, properties.state, properties.country]
+            .filter(function (part, index, parts) { return part && parts.indexOf(part) === index; })
+            .join(", ") || query;
+          return { name: label, lon: lon, lat: lat };
+        });
+      }
+
+      function updateLocationLabels() {
+        optimizedRoute = null;
+        graphRoutePoints = null;
+        parkingResults = [];
+        document.getElementById("parkingList").innerHTML = "";
+        document.getElementById("parkingResult").textContent = "Route origin changed. Run a new parking search.";
+        if (maps.toolsMap) drawToolOverlays(maps.toolsMap);
+        document.getElementById("dashboardPickup").textContent = locationData.pickup.name;
+        document.getElementById("dashboardDropoff").textContent = locationData.dropoff.name;
+        document.getElementById("routeEyebrow").textContent = "Trip planning · " + locationData.pickup.name + " to " + locationData.dropoff.name;
+        document.getElementById("routeMapNote").textContent = (sampleRegion ? "KARUR" : "CUSTOM ROUTE") + " · OPENSTREETMAP";
+        document.getElementById("dashboardMapTitle").textContent = sampleRegion ? "Karur sample route" : "Planned route";
+        document.getElementById("dashboardMapSubtitle").textContent = locationData.pickup.name + " → " + locationData.dropoff.name;
+        document.getElementById("dashboardMapNote").textContent = "OPENSTREETMAP · " + (sampleRegion ? "SAMPLE ROUTE OVERLAY" : "CUSTOM ROUTE OVERLAY");
+        document.getElementById("originInput").value = locationData.pickup.name;
+        document.getElementById("destinationInput").value = locationData.dropoff.name;
+        document.getElementById("homeOriginInput").value = locationData.pickup.name;
+        document.getElementById("homeDestinationInput").value = locationData.dropoff.name;
+        if (maps.routeMap) {
+          drawMapGroups(maps.routeMap, true);
+          maps.routeMap.map.fitBounds([[locationData.pickup.lat, locationData.pickup.lon], [locationData.dropoff.lat, locationData.dropoff.lon]], { padding: [28, 28] });
+        }
+        if (maps.dashboardMap) drawMapGroups(maps.dashboardMap, false);
+      }
+
+      function suggestRandomRoute() {
+        let index = randomBetween(0, routeSuggestions.length - 1);
+        if (routeSuggestions.length > 1 && index === lastSuggestedRoute) {
+          index = (index + randomBetween(1, routeSuggestions.length - 1)) % routeSuggestions.length;
+        }
+        lastSuggestedRoute = index;
+        const suggestion = routeSuggestions[index];
+        document.getElementById("homeOriginInput").value = suggestion.origin;
+        document.getElementById("homeDestinationInput").value = suggestion.destination;
+        document.getElementById("homeRouteForm").classList.remove("was-validated");
+        const status = document.getElementById("homeRouteStatus");
+        status.classList.remove("error");
+        status.textContent = "Random suggestion: " + suggestion.label + " · " + suggestion.origin + " → " + suggestion.destination + ". Edit either location before searching.";
+      }
+
+      function submitHomeRoute(event) {
+        event.preventDefault();
+        const form = event.currentTarget;
+        form.classList.add("was-validated");
+        const status = document.getElementById("homeRouteStatus");
+        if (!form.checkValidity()) return;
+        if (!document.getElementById("homeLocationConsent").checked) {
+          status.classList.add("error");
+          status.textContent = "Consent is required before place names are sent to Photon and coordinates to OSRM.";
+          return;
+        }
+        document.getElementById("originInput").value = document.getElementById("homeOriginInput").value.trim();
+        document.getElementById("destinationInput").value = document.getElementById("homeDestinationInput").value.trim();
+        document.getElementById("locationConsent").checked = true;
+        status.classList.remove("error");
+        status.textContent = "Opening route options and looking up the places you entered…";
+        showPage("routes");
+        document.getElementById("routeSearchForm").requestSubmit();
+      }
+
+      async function searchCustomRoute(event) {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const status = document.getElementById("routeSearchStatus");
+        const button = document.getElementById("searchRouteButton");
+        form.classList.add("was-validated");
+        if (!form.checkValidity()) return;
+        if (!document.getElementById("locationConsent").checked) {
+          status.classList.add("error");
+          status.textContent = "Consent is required before place names are sent to Photon and coordinates to OSRM.";
+          return;
+        }
+        const originQuery = document.getElementById("originInput").value.trim();
+        const destinationQuery = document.getElementById("destinationInput").value.trim();
+        if (!originQuery || !destinationQuery) return;
+        button.disabled = true;
+        button.textContent = "Searching…";
+        status.classList.remove("error");
+        status.textContent = "Resolving both places with Photon…";
+        try {
+          const places = await Promise.all([geocodePlace(originQuery), geocodePlace(destinationQuery)]);
+          locationData.pickup = places[0];
+          locationData.dropoff = places[1];
+          routeEndpoints[0][0] = places[0].lon;
+          routeEndpoints[0][1] = places[0].lat;
+          routeEndpoints[1][0] = places[1].lon;
+          routeEndpoints[1][1] = places[1].lat;
+          sampleRegion = false;
+          updateLocationLabels();
+          status.textContent = "Places resolved. Requesting road routes from OSRM; no live traffic or safety analysis is available.";
+          await loadRoutes();
+          if (routeChoices.length) status.textContent = "Showing road-route estimates for " + places[0].name + " → " + places[1].name + ". Review both options locally.";
+          else {
+            status.classList.add("error");
+            status.textContent = "Places were resolved, but OSRM could not provide road routes. Check the connection and retry.";
+          }
+        } catch (error) {
+          status.classList.add("error");
+          status.textContent = "Could not resolve locations: " + error.message;
+        } finally {
+          button.disabled = false;
+          button.textContent = "Find routes";
+          const homeStatus = document.getElementById("homeRouteStatus");
+          homeStatus.classList.toggle("error", status.classList.contains("error"));
+          homeStatus.textContent = status.textContent;
+        }
+      }
+
+      function routeUrl(points) {
+        return "https://router.project-osrm.org/route/v1/driving/" + points.map(function (point) { return point[0] + "," + point[1]; }).join(";") + "?overview=full&geometries=geojson&steps=false";
+      }
+
+      async function requestRoute(points, name, type) {
+        const response = await fetch(routeUrl(points), { headers: { "Accept": "application/json" } });
+        if (!response.ok) throw new Error("Routing service returned HTTP " + response.status + ".");
+        const data = await response.json();
+        if (data.code !== "Ok" || !data.routes || !data.routes.length) throw new Error("The routing service did not return a route.");
+        const result = data.routes[0];
+        return {
+          name: name,
+          type: type,
+          points: result.geometry.coordinates.map(function (coordinate) { return [coordinate[1], coordinate[0]]; }),
+          distance: result.distance,
+          duration: result.duration
+        };
+      }
+
+      function createRouteCard(route, index) {
+        const routeCard = document.createElement("article");
+        routeCard.className = "route-card" + (index === selectedRoute ? " selected" : "");
+        const comparison = routeChoices.length > 1 ? routeChoices[index === 0 ? 1 : 0] : null;
+        const diffDistance = comparison ? Math.abs(route.distance - comparison.distance) : 0;
+        const diffTime = comparison ? Math.abs(route.duration - comparison.duration) : 0;
+        let advantages;
+        let disadvantages;
+        if (index === 0) {
+          advantages = [
+            "Shortest nominal distance in this comparison.",
+            comparison ? "About " + formatDuration(diffTime) + " quicker on the routing profile." : "Direct road-network estimate."
+          ];
+          disadvantages = [
+            "Traffic, closures and surface quality are not checked.",
+            "A shorter route is not evidence that it is safer."
+          ];
+        } else {
+          advantages = [
+            "Offers a second road corridor for operator comparison.",
+            "Useful as a contingency candidate after local review."
+          ];
+          disadvantages = [
+            "About " + formatDistance(diffDistance) + " longer and " + formatDuration(diffTime) + " slower on the profile.",
+            "The route engine does not score hazards or prove it is safer."
+          ];
+        }
+        routeCard.innerHTML =
+          "<div class=\"route-card-head\"><span><span class=\"route-name\">" + route.name + "</span><span class=\"route-type d-block\">" + route.type + "</span></span><span class=\"tag " + (index === selectedRoute ? "tag-green" : "") + "\">" + (index === 0 ? "PRIMARY" : "ALTERNATIVE") + "</span></div>" +
+          "<div class=\"route-numbers\"><div><strong>" + formatDistance(route.distance) + "</strong><span>road distance</span></div><div><strong>" + formatDuration(route.duration) + "</strong><span>nominal drive time</span></div></div>" +
+          "<div class=\"pros-cons\"><div><h3>Advantages</h3><ul>" + advantages.map(function (item) { return "<li class=\"pro\">" + item + "</li>"; }).join("") + "</ul></div><div><h3>Trade-offs</h3><ul>" + disadvantages.map(function (item) { return "<li class=\"con\">" + item + "</li>"; }).join("") + "</ul></div></div>" +
+          "<div class=\"route-card-foot\"><button class=\"btn " + (index === selectedRoute ? "btn-quiet" : "btn-main") + " w-100\" data-select-route=\"" + index + "\" type=\"button\">" + (index === selectedRoute ? "Selected route" : "Select this route") + "</button></div>";
+        return routeCard;
+      }
+
+      function renderRoutes() {
+        const routeOptions = document.getElementById("routeOptions");
+        routeOptions.innerHTML = "";
+        if (routeLoading) {
+          const loading = document.createElement("div");
+          loading.className = "card loading-line";
+          loading.textContent = "Requesting road-network route estimates…";
+          routeOptions.appendChild(loading);
+          return;
+        }
+        if (!routeChoices.length) {
+          const message = document.createElement("div");
+          message.className = "card loading-line";
+          message.textContent = "Road routes are not available. Check the internet connection and retry; no straight-line route is shown as a road route.";
+          routeOptions.appendChild(message);
+          return;
+        }
+        routeChoices.forEach(function (route, index) { routeOptions.appendChild(createRouteCard(route, index)); });
+      }
+
+      async function loadRoutes() {
+        const notice = document.getElementById("routeNotice");
+        const button = document.getElementById("refreshRoutes");
+        const count = document.getElementById("routeCount");
+        if (!sampleRegion && !document.getElementById("locationConsent").checked) {
+          const status = document.getElementById("routeSearchStatus");
+          status.classList.add("error");
+          status.textContent = "Route lookup paused: consent is unchecked. Confirm consent before sending the custom coordinates to OSRM.";
+          if (notice) notice.textContent = "Custom route lookup paused because external routing consent is unchecked.";
+          return false;
+        }
+        const requestId = ++routeRequestId;
+        routeLoading = true;
+        renderRoutes();
+        if (button) { button.disabled = true; button.textContent = "Loading…"; }
+        if (notice) notice.textContent = "Requesting road routes from OSRM. No live traffic or collision-risk data is included.";
+        try {
+          const direct = await requestRoute(routeEndpoints, "Primary route", "Direct · shortest nominal distance");
+          const viaWaypoint = [
+            routeEndpoints[0],
+            [locationData.waypoint.lon, locationData.waypoint.lat],
+            routeEndpoints[1]
+          ];
+          const alternate = await requestRoute(viaWaypoint, "Alternative route", "Via comparison waypoint");
+          if (requestId !== routeRequestId) return false;
+          routeChoices.splice(0, routeChoices.length, direct, alternate);
+          routeLoading = false;
+          selectedRoute = 0;
+          graphRoutePoints = null;
+          optimizedRoute = null;
+          trafficSimulation = false;
+          if (count) count.textContent = String(routeChoices.length);
+          document.getElementById("selectedRouteName").textContent = "Primary · " + formatDistance(direct.distance);
+          document.getElementById("selectedRouteMeta").textContent = formatDuration(direct.duration) + " nominal · no traffic data";
+          renderRoutes();
+          redrawMaps();
+          if (notice) notice.textContent = "Comparison uses OpenStreetMap road geometry with OSRM driving-profile estimates. No live traffic, closures, road hazards or vehicle constraints are checked.";
+          return true;
+        } catch (error) {
+          if (requestId !== routeRequestId) return false;
+          routeLoading = false;
+          routeChoices.splice(0, routeChoices.length);
+          graphRoutePoints = null;
+          optimizedRoute = null;
+          trafficSimulation = false;
+          if (count) count.textContent = "Unavailable";
+          renderRoutes();
+          redrawMaps();
+          if (notice) notice.textContent = "Could not load a road route: " + error.message + " Check the internet connection and retry. Map tiles may still load.";
+          document.getElementById("selectedRouteName").textContent = "Route unavailable";
+          document.getElementById("selectedRouteMeta").textContent = "Check connection and retry";
+          return false;
+        } finally {
+          if (requestId === routeRequestId) routeLoading = false;
+          if (button) { button.disabled = false; button.textContent = "↻ Refresh routes"; }
+        }
+      }
+
+      function selectRoute(index) {
+        if (!routeChoices[index]) return;
+        selectedRoute = index;
+        const route = routeChoices[index];
+        document.getElementById("selectedRouteName").textContent = (index === 0 ? "Primary" : "Alternative") + " · " + formatDistance(route.distance);
+        document.getElementById("selectedRouteMeta").textContent = formatDuration(route.duration) + " nominal · no traffic data";
+        renderRoutes();
+        redrawMaps();
+      }
+
+      function showPage(name, updateHistory) {
+        if (!loggedIn) {
+          showAuthPage("login", updateHistory);
+          return;
+        }
+        const allowed = ["dashboard", "routes", "fleet", "services", "tools", "air"];
+        if (allowed.indexOf(name) < 0) name = "dashboard";
+        document.querySelectorAll(".page-view").forEach(function (page) {
+          page.classList.toggle("active", page.id === "page-" + name);
+        });
+        document.querySelectorAll(".side-link").forEach(function (link) {
+          link.classList.toggle("active", link.getAttribute("data-page") === name);
+        });
+        const activeView = document.getElementById("page-" + name);
+        document.getElementById("breadcrumbName").textContent = activeView.getAttribute("data-title");
+        if (name === "dashboard") createMap("dashboardMap");
+        if (name === "routes") createMap("routeMap");
+        if (name === "tools") createMap("toolsMap");
+        if (name === "air") createMap("airMap");
+        window.setTimeout(function () {
+          Object.keys(maps).forEach(function (key) { maps[key].map.invalidateSize(); });
+          if (name === "routes" && maps.routeMap && maps.routeMap.map) {
+            maps.routeMap.map.fitBounds([[locationData.pickup.lat, locationData.pickup.lon], [locationData.dropoff.lat, locationData.dropoff.lon]], { padding: [28, 28] });
+          }
+          if (name === "tools" && maps.toolsMap && maps.toolsMap.map) {
+            maps.toolsMap.map.fitBounds([[locationData.pickup.lat, locationData.pickup.lon], [locationData.dropoff.lat, locationData.dropoff.lon]], { padding: [28, 28] });
+          }
+          if (name === "air" && maps.airMap) {
+            maps.airMap.map.setView([10.895, 78.101], 13);
+            updateDroneMap();
+          }
+          if (name === "dashboard" && locateAfterNav) {
+            const vehicle = fleet.find(function (item) { return item.id === locateAfterNav; });
+            if (vehicle) {
+              maps.dashboardMap.map.setView([vehicle.lat, vehicle.lon], 15);
+              L.popup().setLatLng([vehicle.lat, vehicle.lon]).setContent("<strong>" + vehicle.id + "</strong><br>Simulated position · " + vehicle.area).openOn(maps.dashboardMap.map);
+            }
+            locateAfterNav = null;
+          }
+        }, 60);
+        if (updateHistory !== false && window.location.hash !== "#" + name) window.history.pushState({ page: name }, "", "#" + name);
+      }
+
+      function renderFleetDetail(vehicle) {
+        const detail = document.getElementById("vehicleDetail");
+        detail.innerHTML = "<div class=\"row g-2\"><div class=\"col-6 col-md-3\"><span class=\"stat-label\">Vehicle</span><div class=\"vehicle-id mt-1\">" + vehicle.id + "</div></div><div class=\"col-6 col-md-3\"><span class=\"stat-label\">Profile</span><div class=\"vehicle-id mt-1\">" + vehicle.type + "</div></div><div class=\"col-6 col-md-3\"><span class=\"stat-label\">Status</span><div class=\"vehicle-id mt-1\">" + vehicle.connection + "</div></div><div class=\"col-6 col-md-3\"><span class=\"stat-label\">Telemetry</span><div class=\"vehicle-id mt-1\">" + vehicle.speed + " km/h · " + vehicle.battery + "%</div></div></div><div class=\"card-sub mt-2\">Values are generated locally and are not live vehicle data.</div>";
+      }
+
+      function updateDroneMap() {
+        if (!maps.airMap) return;
+        maps.airMap.vehicles.clearLayers();
+        const vehicle = fleet.find(function (item) { return item.id === "UAV-02"; });
+        if (vehicle) {
+          const marker = L.marker([vehicle.lat, vehicle.lon], { icon: iconFor("U2", "vehicle-pin") });
+          marker.bindPopup("<strong>UAV-02</strong><br>" + droneState + " · simulated").addTo(maps.airMap.vehicles);
+        }
+        document.getElementById("droneMapState").textContent = droneState;
+      }
+
+      function updateDroneState(nextState, message) {
+        droneState = nextState;
+        document.getElementById("droneState").textContent = nextState;
+        document.getElementById("droneMessage").textContent = message;
+        updateDroneMap();
+      }
+
+      function stopDroneMotion() {
+        if (droneInterval) window.clearInterval(droneInterval);
+        droneInterval = null;
+      }
+
+      document.addEventListener("click", function (event) {
+        const authLink = event.target.closest("[data-auth-page]");
+        if (authLink) {
+          event.preventDefault();
+          showAuthPage(authLink.getAttribute("data-auth-page"), true);
+        }
+      });
+
+      document.getElementById("loginForm").addEventListener("submit", function (event) {
+        event.preventDefault();
+        const form = event.currentTarget;
+        form.classList.add("was-validated");
+        const feedback = document.getElementById("loginFeedback");
+        if (!form.checkValidity()) return;
+        const email = document.getElementById("loginEmail").value.trim();
+        document.getElementById("loginPassword").value = "";
+        feedback.textContent = "Workspace opened for " + email + ". No account or password was verified.";
+        startWorkspace({ name: email.split("@")[0], email: email });
+      });
+
+      document.getElementById("guestButton").addEventListener("click", function () {
+        startWorkspace({ name: "Guest" });
+      });
+
+      document.getElementById("registerForm").addEventListener("submit", function (event) {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const password = document.getElementById("registerPassword");
+        const confirmation = document.getElementById("confirmPassword");
+        confirmation.setCustomValidity(password.value === confirmation.value ? "" : "Passwords do not match.");
+        form.classList.add("was-validated");
+        if (!form.checkValidity()) return;
+        const profile = {
+          name: document.getElementById("registerName").value.trim(),
+          email: document.getElementById("registerEmail").value.trim(),
+          role: document.getElementById("userRole").value,
+          organization: document.getElementById("organizationName").value.trim(),
+          organizationType: document.getElementById("organizationType").value,
+          service: document.getElementById("serviceInterest").value,
+          region: document.getElementById("operatingRegion").value.trim()
+        };
+        password.value = "";
+        confirmation.value = "";
+        document.getElementById("loginEmail").value = profile.email;
+        document.getElementById("registerFeedback").textContent = "Workspace profile saved for this page session. No account was created.";
+        startWorkspace(profile);
+      });
+
+      document.getElementById("confirmPassword").addEventListener("input", function () {
+        this.setCustomValidity(this.value === document.getElementById("registerPassword").value ? "" : "Passwords do not match.");
+      });
+      document.getElementById("registerPassword").addEventListener("input", function () {
+        const confirmation = document.getElementById("confirmPassword");
+        if (confirmation.value) confirmation.setCustomValidity(confirmation.value === this.value ? "" : "Passwords do not match.");
+      });
+
+      document.getElementById("forgotForm").addEventListener("submit", function (event) {
+        event.preventDefault();
+        const form = event.currentTarget;
+        form.classList.add("was-validated");
+        if (!form.checkValidity()) return;
+        document.getElementById("forgotFeedback").textContent = "No reset email was sent because account services are not configured.";
+      });
+
+      document.getElementById("routeSearchForm").addEventListener("submit", searchCustomRoute);
+      document.getElementById("homeRouteForm").addEventListener("submit", submitHomeRoute);
+      document.getElementById("randomRouteButton").addEventListener("click", suggestRandomRoute);
+      document.getElementById("sampleRouteButton").addEventListener("click", function () {
+        locationData.pickup = { name: sampleLocations.pickup.name, lat: sampleLocations.pickup.lat, lon: sampleLocations.pickup.lon };
+        locationData.dropoff = { name: sampleLocations.dropoff.name, lat: sampleLocations.dropoff.lat, lon: sampleLocations.dropoff.lon };
+        routeEndpoints[0][0] = locationData.pickup.lon;
+        routeEndpoints[0][1] = locationData.pickup.lat;
+        routeEndpoints[1][0] = locationData.dropoff.lon;
+        routeEndpoints[1][1] = locationData.dropoff.lat;
+        sampleRegion = true;
+        document.getElementById("routeSearchForm").classList.remove("was-validated");
+        document.getElementById("locationConsent").checked = false;
+        updateLocationLabels();
+        const status = document.getElementById("routeSearchStatus");
+        status.classList.remove("error");
+        status.textContent = "Sample trip loaded. Its approximate locations are sent to OSRM for routing; OpenStreetMap tiles are loaded from their public service.";
+        loadRoutes();
+      });
+
+      document.getElementById("logoutButton").addEventListener("click", function () {
+        loggedIn = false;
+        currentProfile = null;
+        stopDroneMotion();
+        routeRequestId += 1;
+        routeLoading = false;
+        document.getElementById("loginForm").reset();
+        document.getElementById("registerForm").reset();
+        document.getElementById("forgotForm").reset();
+        document.getElementById("loginForm").classList.remove("was-validated");
+        document.getElementById("registerForm").classList.remove("was-validated");
+        document.getElementById("forgotForm").classList.remove("was-validated");
+        document.getElementById("profileBadge").textContent = "Guest";
+        document.getElementById("profileBadge").removeAttribute("title");
+        document.getElementById("profileSummary").textContent = "Guest workspace · No profile details saved.";
+        document.getElementById("locationConsent").checked = false;
+        document.getElementById("homeLocationConsent").checked = false;
+        document.getElementById("homeRouteForm").classList.remove("was-validated");
+        document.getElementById("homeRouteStatus").classList.remove("error");
+        document.getElementById("homeRouteStatus").textContent = "Suggested places are examples only. Check consent before finding a route.";
+        document.getElementById("routeSearchStatus").classList.remove("error");
+        document.getElementById("routeSearchStatus").textContent = "Use the sample trip or enter locations and consent to external map services.";
+        locationData.pickup = { name: sampleLocations.pickup.name, lat: sampleLocations.pickup.lat, lon: sampleLocations.pickup.lon };
+        locationData.dropoff = { name: sampleLocations.dropoff.name, lat: sampleLocations.dropoff.lat, lon: sampleLocations.dropoff.lon };
+        routeEndpoints[0][0] = locationData.pickup.lon;
+        routeEndpoints[0][1] = locationData.pickup.lat;
+        routeEndpoints[1][0] = locationData.dropoff.lon;
+        routeEndpoints[1][1] = locationData.dropoff.lat;
+        routeChoices.splice(0, routeChoices.length);
+        sampleRegion = true;
+        updateLocationLabels();
+        renderRoutes();
+        window.history.replaceState({ page: "login" }, "", "#login");
+        showAuthPage("login", false);
+      });
+
+      document.addEventListener("click", function (event) {
+        const pageLink = event.target.closest("[data-page], [data-navigate]");
+        if (pageLink) {
+          event.preventDefault();
+          showPage(pageLink.getAttribute("data-page") || pageLink.getAttribute("data-navigate"));
+          return;
+        }
+        const routeButton = event.target.closest("[data-select-route]");
+        if (routeButton) {
+          selectRoute(Number(routeButton.getAttribute("data-select-route")));
+          return;
+        }
+        const serviceButton = event.target.closest(".service-open");
+        if (serviceButton) {
+          activeService = serviceButton.getAttribute("data-service");
+          document.getElementById("routeServiceTag").textContent = "Service · " + activeService;
+          showPage("routes");
+          return;
+        }
+        const locateButton = event.target.closest("[data-locate]");
+        if (locateButton) {
+          locateAfterNav = locateButton.getAttribute("data-locate");
+          showPage("dashboard");
+          return;
+        }
+        const inspectButton = event.target.closest("[data-inspect]");
+        if (inspectButton) {
+          const vehicle = fleet.find(function (item) { return item.id === inspectButton.getAttribute("data-inspect"); });
+          if (vehicle) renderFleetDetail(vehicle);
+          return;
+        }
+        const editAlertButton = event.target.closest("[data-edit-alert]");
+        if (editAlertButton) {
+          editRoadAlert(editAlertButton.getAttribute("data-edit-alert"));
+          return;
+        }
+        const deleteAlertButton = event.target.closest("[data-delete-alert]");
+        if (deleteAlertButton) {
+          deleteRoadAlert(deleteAlertButton.getAttribute("data-delete-alert"));
+          return;
+        }
+        const headingButton = event.target.closest("[data-heading]");
+        if (headingButton) {
+          droneHeading = headingButton.getAttribute("data-heading");
+          document.getElementById("droneHeading").textContent = droneHeading;
+          if (droneState === "In simulation") document.getElementById("droneMessage").textContent = "Preview heading set to " + droneHeading + ". No flight command was sent.";
+        }
+      });
+      window.addEventListener("popstate", function () {
+        const page = window.location.hash.replace("#", "");
+        if (["login", "register", "forgot"].indexOf(page) >= 0) showAuthPage(page, false);
+        else if (loggedIn) showPage(page || "dashboard", false);
+        else {
+          window.history.replaceState({ page: "login" }, "", "#login");
+          showAuthPage("login", false);
+        }
+      });
+
+      document.getElementById("refreshHeader").addEventListener("click", function () {
+        makeFleet();
+        redrawMaps();
+      });
+      document.getElementById("refreshFleet").addEventListener("click", function () {
+        makeFleet();
+        redrawMaps();
+        document.getElementById("fleetUpdated").textContent = "Updated " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+      });
+      document.getElementById("hazardToggle").addEventListener("click", function (event) {
+        hazardsVisible = !hazardsVisible;
+        event.currentTarget.textContent = hazardsVisible ? "Hide sample hazards" : "Show sample hazards";
+        redrawMaps();
+      });
+      document.getElementById("refreshRoutes").addEventListener("click", loadRoutes);
+      document.getElementById("alertForm").addEventListener("submit", handleAlertSubmit);
+      document.getElementById("cancelAlertEdit").addEventListener("click", resetAlertForm);
+      document.getElementById("optimizeStops").addEventListener("click", function () {
+        optimizeStopOrder(document.getElementById("optimizerStops").value.split(/\r?\n/));
+      });
+      document.getElementById("runDijkstra").addEventListener("click", function () {
+        trafficSimulation = false;
+        runGraphRoute(false, false);
+      });
+      document.getElementById("runAStar").addEventListener("click", function () {
+        trafficSimulation = false;
+        runGraphRoute(true, false);
+      });
+      document.getElementById("simulateTraffic").addEventListener("click", function () {
+        runGraphRoute(true, true);
+      });
+      document.getElementById("safetyForm").addEventListener("submit", function (event) {
+        event.preventDefault();
+        const form = event.currentTarget;
+        form.classList.add("was-validated");
+        if (!form.checkValidity()) return;
+        const values = Array.from(document.querySelectorAll(".safety-input")).map(function (input) { return Number(input.value); });
+        if (values.some(function (value) { return value < 0 || value > 100; })) {
+          setToolStatus("safetyResult", "Each rating must be between 0 and 100.", true);
+          return;
+        }
+        const score = values[0] * .25 + values[1] * .25 + values[2] * .30 + values[3] * .20;
+        const result = document.getElementById("safetyResult");
+        result.classList.remove("error");
+        result.innerHTML = '<span class="safety-score">' + score.toFixed(1) + '/100</span> · weighted user-entered indicator only.';
+      });
+      document.getElementById("costForm").addEventListener("submit", function (event) {
+        event.preventDefault();
+        const form = event.currentTarget;
+        form.classList.add("was-validated");
+        if (!form.checkValidity()) return;
+        const route = routeChoices[selectedRoute];
+        if (!route) {
+          setToolStatus("costResult", "No road route is available. Load a route before estimating cost.", true);
+          return;
+        }
+        const values = Array.from(document.querySelectorAll(".cost-input")).map(function (input) { return Number(input.value); });
+        if (values.some(function (value) { return !Number.isFinite(value) || value < 0; })) {
+          setToolStatus("costResult", "All cost inputs must be zero or greater.", true);
+          return;
+        }
+        const hours = route.duration / 3600;
+        const total = (route.distance / 1000) * values[0] + hours * values[1] + values[2] + values[3];
+        if (!Number.isFinite(total)) {
+          setToolStatus("costResult", "The entered rates are too large to calculate a finite estimate.", true);
+          return;
+        }
+        setToolStatus("costResult", formatDistance(route.distance) + " × " + values[0].toFixed(2) +
+          " + " + hours.toFixed(2) + " h × " + values[1].toFixed(2) + " + tolls + parking = " +
+          total.toFixed(2) + " (same currency units as inputs). Nominal OSRM time; estimate only.", false);
+      });
+      document.getElementById("findParking").addEventListener("click", searchParking);
+      document.getElementById("offlineCacheConsent").addEventListener("change", function (event) {
+        setOfflineTileMode(event.currentTarget.checked);
+      });
+      document.getElementById("cacheVisibleTiles").addEventListener("click", cacheVisibleTiles);
+      document.getElementById("checkGeofence").addEventListener("click", drawGeofenceResult);
+      document.getElementById("getGpsPosition").addEventListener("click", function () {
+        if (!navigator.geolocation) {
+          setToolStatus("geofenceResult", "Geolocation is not available in this browser.", true);
+          return;
+        }
+        setToolStatus("geofenceResult", "Waiting for browser location permission…", false);
+        navigator.geolocation.getCurrentPosition(function (position) {
+          document.getElementById("gpsLat").value = String(position.coords.latitude);
+          document.getElementById("gpsLon").value = String(position.coords.longitude);
+          setToolStatus("geofenceResult", "Position received from browser GPS. Select Check geofence to compare it to your circle.", false);
+        }, function (error) {
+          setToolStatus("geofenceResult", "Could not get GPS position: " + error.message, true);
+        }, { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 });
+      });
+      document.getElementById("altitudeControl").addEventListener("input", function (event) {
+        const altitude = Number(event.currentTarget.value);
+        document.getElementById("droneAltitude").textContent = String(altitude);
+        document.getElementById("altitudeLabel").textContent = altitude + " m";
+      });
+      document.getElementById("launchDrone").addEventListener("click", function () {
+        stopDroneMotion();
+        if (droneState === "In simulation") {
+          document.getElementById("droneMessage").textContent = "Flight preview is already active. No actual aircraft is connected.";
+          return;
+        }
+        const selectedAltitude = Number(document.getElementById("altitudeControl").value) || 10;
+        document.getElementById("altitudeControl").value = String(selectedAltitude);
+        document.getElementById("droneAltitude").textContent = String(selectedAltitude);
+        document.getElementById("altitudeLabel").textContent = selectedAltitude + " m";
+        updateDroneState("In simulation", "UAV-02 is moving in the visual preview only.");
+        droneInterval = window.setInterval(function () {
+          const battery = Math.max(15, Number(document.getElementById("droneBattery").textContent.replace("%", "")) - 1);
+          document.getElementById("droneBattery").textContent = battery + "%";
+          if (battery <= 15) {
+            stopDroneMotion();
+            updateDroneState("Preview held", "Preview battery reserve reached. The aircraft is shown as held; no real control link exists.");
+          }
+        }, 2000);
+      });
+      document.getElementById("holdDrone").addEventListener("click", function () {
+        stopDroneMotion();
+        updateDroneState("Preview held", "Simulated aircraft held in place. No real aircraft command was sent.");
+      });
+      document.getElementById("landDrone").addEventListener("click", function () {
+        stopDroneMotion();
+        document.getElementById("altitudeControl").value = "0";
+        document.getElementById("droneAltitude").textContent = "0";
+        document.getElementById("altitudeLabel").textContent = "0 m";
+        updateDroneState("Landed · preview", "Landing shown in the interface only.");
+      });
+      document.getElementById("returnDrone").addEventListener("click", function () {
+        stopDroneMotion();
+        document.getElementById("altitudeControl").value = "0";
+        document.getElementById("droneAltitude").textContent = "0";
+        document.getElementById("altitudeLabel").textContent = "0 m";
+        updateDroneState("Returned · preview", "Return-to-pad preview complete. No aircraft was moved.");
+      });
+      document.getElementById("droneMission").addEventListener("change", function (event) {
+        document.getElementById("droneMissionNote").textContent = event.currentTarget.value + " selected as a local example. No flight plan is generated.";
+      });
+
+      makeFleet();
+      loadRoadAlerts();
+      renderRoutes();
+      const initialAuthPage = window.location.hash.replace("#", "");
+      if (["login", "register", "forgot"].indexOf(initialAuthPage) < 0) {
+        window.history.replaceState({ page: "login" }, "", "#login");
+      }
+      showAuthPage(initialAuthPage, false);
+    }());
+  </script>
+</body>
+</html>
